@@ -1,6 +1,9 @@
 import { applyDecorators } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
   IsInt,
   IsNotEmpty,
   IsString,
@@ -25,6 +28,15 @@ const TypeId = () => applyDecorators(IsInt(), Min(1), Max(MAX_INTEGER));
 const Capacity = () => applyDecorators(IsInt(), Min(1), Max(100));
 const Description = () => applyDecorators(Trim(), IsString(), MaxLength(2000));
 const Price = () => applyDecorators(IsInt(), Min(1), Max(MAX_INTEGER));
+const AmenityIds = () =>
+  applyDecorators(
+    IsArray(),
+    ArrayMaxSize(100),
+    ArrayUnique(),
+    IsInt({ each: true }),
+    Min(1, { each: true }),
+    Max(MAX_INTEGER, { each: true }),
+  );
 
 export class CreateRoomDto {
   @RoomNumber()
@@ -42,6 +54,10 @@ export class CreateRoomDto {
 
   @Price()
   pricePerNightMillimes!: number;
+
+  @MayBeOmitted()
+  @AmenityIds()
+  amenityIds?: number[];
 }
 
 /** Fields left out keep their value. */
@@ -65,4 +81,9 @@ export class UpdateRoomDto {
   @MayBeOmitted()
   @Price()
   pricePerNightMillimes?: number;
+
+  /** Replaces the whole list. */
+  @MayBeOmitted()
+  @AmenityIds()
+  amenityIds?: number[];
 }

@@ -4,12 +4,15 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { of, switchMap, tap } from 'rxjs';
+import { Amenity } from '../../../../core/models/amenity.model';
 import { Room, RoomPhoto, RoomType } from '../../../../core/models/room.model';
+import { AmenitiesService } from '../../../../core/services/amenities.service';
 import { RoomsService } from '../../../../core/services/rooms.service';
 import { ConfirmDialogComponent } from '../../../../shared/confirm-dialog/confirm-dialog.component';
 import { serverMessage } from '../../../../shared/server-message';
 import {
   ButtonComponent,
+  CheckboxGroupComponent,
   FieldComponent,
   IconComponent,
   NoticeComponent,
@@ -33,6 +36,7 @@ const MAX_PRICE_TND = 2_147_483;
     RouterLink,
     ConfirmDialogComponent,
     ButtonComponent,
+    CheckboxGroupComponent,
     FieldComponent,
     IconComponent,
     NoticeComponent,
@@ -53,6 +57,8 @@ export class RoomFormComponent {
   /** The saved room; null while adding a new one. */
   protected readonly room = signal<Room | null>(null);
   protected readonly types = signal<RoomType[]>([]);
+  protected readonly amenities = signal<Amenity[]>([]);
+  protected readonly amenityIds = signal<number[]>([]);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal('');
@@ -79,6 +85,9 @@ export class RoomFormComponent {
   constructor() {
     const showError = (error: HttpErrorResponse) => this.errorMessage.set(serverMessage(error));
     this.roomsApi.types().subscribe({ next: (types) => this.types.set(types), error: showError });
+    inject(AmenitiesService)
+      .list()
+      .subscribe({ next: (amenities) => this.amenities.set(amenities), error: showError });
 
     const id = inject(ActivatedRoute).snapshot.paramMap.get('id');
     if (id === null) return;
@@ -93,6 +102,7 @@ export class RoomFormComponent {
           description: room.description,
           price: room.pricePerNightMillimes / 1000,
         });
+        this.amenityIds.set(room.amenities.map(({ id }) => id));
         this.loading.set(false);
       },
       // Still "loading": without the room there is nothing to save.
@@ -127,6 +137,7 @@ export class RoomFormComponent {
       capacity: capacity!,
       description: description!.trim(),
       pricePerNightMillimes: Math.round(price! * 1000),
+      amenityIds: this.amenityIds(),
     };
     const current = this.room();
     this.saving.set(true);

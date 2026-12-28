@@ -1,4 +1,5 @@
 export * from './button.component';
+export * from './checkbox-group.component';
 export * from './empty-state.component';
 export * from './field-error';
 export * from './field.component';

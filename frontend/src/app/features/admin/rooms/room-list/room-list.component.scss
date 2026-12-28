@@ -11,8 +11,11 @@
   font-size: var(--text-xl);
 }
 
-.description {
+.about {
   max-width: 15rem;
+}
+
+.description {
   overflow: hidden;
   color: var(--text-muted);
   text-overflow: ellipsis;
@@ -32,12 +35,15 @@
     grid-column: 1 / -1;
   }
 
-  .description {
+  .about {
     max-width: none;
-    white-space: normal;
 
     &:empty {
       display: none;
     }
+  }
+
+  .description {
+    white-space: normal;
   }
 }

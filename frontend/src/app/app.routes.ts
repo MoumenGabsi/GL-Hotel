@@ -82,5 +82,12 @@ export const routes: Routes = [
       },
     ],
   },
+  {
+    path: 'admin/amenities',
+    title: 'Hotel Del Luna | Amenities',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/admin/amenities/amenities.component').then((m) => m.AmenitiesComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

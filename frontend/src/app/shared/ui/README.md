@@ -10,6 +10,7 @@ Put `class="tone-night"` on a container to make it, and every component inside, 
 | `appButton` | On a `<button>` or `<a>`. `variant`: `primary` (one per view), `secondary`, `danger`, `danger-solid`; `small`, `block` |
 | `<app-field>` | Label, hint and error around a native input, select or textarea |
 | `fieldError(control, messages)` | The text for the field's `error` |
+| `<app-checkbox-group>` | Several choices among named options; `[(selected)]` holds their ids |
 | `<app-password-toggle>` | After a password input, inside its field |
 | `<app-notice>` | Result of an action: `tone="error"` (default) or `"success"` |
 | `<app-page-header>` | Page title, optional summary and back link, actions as content |

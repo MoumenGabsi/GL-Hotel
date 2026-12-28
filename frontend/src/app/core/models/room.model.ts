@@ -1,3 +1,5 @@
+import { Amenity } from './amenity.model';
+
 export interface RoomType {
   id: number;
   name: string;
@@ -16,6 +18,7 @@ export interface Room {
   description: string;
   /** 1 TND = 1000 millimes. */
   pricePerNightMillimes: number;
+  amenities: Amenity[];
   photos: RoomPhoto[];
 }
 
@@ -25,4 +28,5 @@ export interface RoomPayload {
   capacity: number;
   description: string;
   pricePerNightMillimes: number;
+  amenityIds: number[];
 }

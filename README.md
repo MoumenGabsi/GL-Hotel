@@ -93,19 +93,35 @@ Any logged-in user can read; only an administrator can write. The pages are unde
 | Request | Body |
 | --- | --- |
 | `GET /api/rooms`, `GET /api/rooms/:id`, `GET /api/room-types` | |
-| `POST /api/rooms` | `number`, `typeId`, `capacity`, `pricePerNightMillimes`, optional `description` |
+| `POST /api/rooms` | `number`, `typeId`, `capacity`, `pricePerNightMillimes`, optional `description` and `amenityIds` |
 | `PATCH /api/rooms/:id` | any of the same fields |
 | `DELETE /api/rooms/:id` | |
 | `GET /api/rooms/:id/photos/:photoId` | |
 | `POST /api/rooms/:id/photos` | multipart, files in `photos` |
 | `DELETE /api/rooms/:id/photos/:photoId` | |
 
+- `amenityIds` replaces the room's whole list of amenities; left out, the list does not change.
 - A room with a guest checked in, or a confirmed reservation ending today or later, cannot be deleted (409).
 - Photos are JPEG, PNG or WebP (checked on the content), 5 MB each, 10 per room.
 - Photo files are in `UPLOADS_DIR` (`backend/uploads`, or the `room_photos` volume in Docker). Back them
   up with the database, which only stores their names.
 - The database accepts a reservation for a deleted room: whoever creates reservations must check `deletedAt`,
   after locking the room.
+
+## Amenities
+
+Any logged-in user can read; only an administrator can write. The page is `/admin/amenities`; amenities are
+ticked on the form of each room.
+
+| Request | Body |
+| --- | --- |
+| `GET /api/amenities` | |
+| `POST /api/amenities`, `PATCH /api/amenities/:id` | `name` (50 characters or less) |
+| `DELETE /api/amenities/:id` | |
+
+- Two names that differ only by letter case or extra spaces are duplicates (409). Accents do count.
+- Deleting an amenity takes it off every room that has it.
+- Rooms come with their `amenities` (`id` and `name`), ready for the filters of GH-13.
 
 ## Test
 
