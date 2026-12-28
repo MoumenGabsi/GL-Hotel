@@ -7,8 +7,8 @@ Monorepo skeleton for a hotel management app.
 
 ## Prerequisites
 
-- Node.js (see versions used during setup)
-- npm
+- Node.js 24 and npm
+- Docker Desktop, running (for the PostgreSQL database)
 
 ## Install
 
@@ -18,18 +18,26 @@ npm install
 
 cd ../backend
 npm install
+cp .env.example .env   # local settings, never committed
+npm run db:up          # starts PostgreSQL on port 5433
+npm run db:migrate     # creates the tables
+npm run db:seed        # adds test data (does nothing if there are already users)
 ```
+
+The seed creates `client@g-hotel.test`, `reception@g-hotel.test` and
+`admin@g-hotel.test`. Their password is `SEED_PASSWORD` in `backend/.env`.
 
 ## Run
 
-Start the backend (port 3000, global prefix `api`):
+Start the backend (port 3001, global prefix `api`):
 
 ```bash
 cd backend
+npm run db:up
 npm run start:dev
 ```
 
-Start the frontend (port 4200, proxies `/api` to `http://localhost:3000`):
+Start the frontend (port 4200, proxies `/api` to `http://localhost:3001`):
 
 ```bash
 cd frontend
@@ -37,4 +45,79 @@ npm start
 ```
 
 Frontend: http://localhost:4200  
-Backend: http://localhost:3000/api
+Backend: http://localhost:3001/api
+
+## Test
+
+```bash
+cd backend
+npm test             # unit tests
+npm run test:e2e     # needs db:up and .env; the schema tests use their own temporary database
+```
+
+## Database
+
+PostgreSQL 16 with TypeORM. Entities are in `backend/src/database/entities`.
+
+The schema only changes through migrations. To change it:
+
+1. Edit the entity (a new one must be added to `entities/index.ts`).
+2. `npm run db:migrate`, so your database is up to date.
+3. `npm run db:generate -- src/database/migrations/WhatChanged`
+4. Read the generated SQL, then `npm run db:migrate` again.
+5. Commit the migration, and tell the other member.
+
+Never edit a migration that is already on the main branch: add a new one.
+`npm run db:revert` undoes the last one. `npm run db:down` stops the database and keeps its data.
+
+### Conventions
+
+- **Money** is a whole number of millimes: 1 TND = 1000. Fields end in `Millimes`.
+- **Stay dates** are `YYYY-MM-DD` strings with no time. Other times are UTC.
+- **Room status** is the state right now. Availability on given dates comes from the reservations only.
+- **Deleting a room** is a soft delete (`softDelete`), so past reservations keep their room.
+- **Passwords** go through `hashPassword` / `verifyPassword` in `backend/src/common/password.ts`.
+
+### Reservation format
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `number` | string | unique |
+| `roomId` | integer | |
+| `userId` | integer or null | client account |
+| `guestName`, `guestPhone` | string or null | both required when there is no `userId` |
+| `createdById` | integer or null | staff member who made the booking |
+| `checkIn`, `checkOut` | `YYYY-MM-DD` | the departure night is not included |
+| `guests` | integer | |
+| `status` | `confirmed`, `checked_in`, `checked_out`, `cancelled` | |
+| `source` | `online`, `on_site`, `phone` | |
+| `totalMillimes` | integer | sum of the nights' `priceMillimes` |
+| `nights[]` | `night`, `basePriceMillimes`, `priceMillimes`, `promotionId` | one row per night, price frozen at booking |
+
+Example (3 nights at 165 TND, 10 % off):
+
+```json
+{
+  "number": "TEST-0003",
+  "roomId": 4,
+  "userId": 1,
+  "guestName": null,
+  "guestPhone": null,
+  "createdById": null,
+  "checkIn": "2027-01-04",
+  "checkOut": "2027-01-07",
+  "guests": 2,
+  "status": "confirmed",
+  "source": "online",
+  "totalMillimes": 445500,
+  "nights": [
+    { "night": "2027-01-04", "basePriceMillimes": 165000, "priceMillimes": 148500, "promotionId": 1 },
+    { "night": "2027-01-05", "basePriceMillimes": 165000, "priceMillimes": 148500, "promotionId": 1 },
+    { "night": "2027-01-06", "basePriceMillimes": 165000, "priceMillimes": 148500, "promotionId": 1 }
+  ]
+}
+```
+
+PostgreSQL refuses two stays that overlap in the same room, unless one is cancelled: the insert or
+update fails with code `23P01` (constraint `reservations_no_overlap`), to be answered with a 409.
+An arrival on another stay's departure day is allowed.
