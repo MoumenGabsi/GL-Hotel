@@ -1,21 +1,46 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Room } from '../../../../core/models/room.model';
 import { RoomsService } from '../../../../core/services/rooms.service';
 import { ConfirmDialogComponent } from '../../../../shared/confirm-dialog/confirm-dialog.component';
 import { serverMessage } from '../../../../shared/server-message';
+import {
+  ButtonComponent,
+  EmptyStateComponent,
+  IconComponent,
+  LoadingComponent,
+  NoticeComponent,
+  PageHeaderComponent,
+  PhotoComponent,
+  TableComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-room-list',
-  imports: [RouterLink, ConfirmDialogComponent],
-  styleUrl: '../rooms.scss',
+  imports: [
+    RouterLink,
+    ConfirmDialogComponent,
+    ButtonComponent,
+    EmptyStateComponent,
+    IconComponent,
+    LoadingComponent,
+    NoticeComponent,
+    PageHeaderComponent,
+    PhotoComponent,
+    TableComponent,
+  ],
+  styleUrl: './room-list.component.scss',
   templateUrl: './room-list.component.html',
 })
 export class RoomListComponent {
   private readonly roomsApi = inject(RoomsService);
 
   protected readonly rooms = signal<Room[] | null>(null);
+  protected readonly summary = computed(() => {
+    const count = this.rooms()?.length;
+    return count ? `${count} ${count === 1 ? 'room' : 'rooms'}` : '';
+  });
   protected readonly errorMessage = signal('');
   /** The room whose deletion is being confirmed. */
   protected readonly toDelete = signal<Room | null>(null);

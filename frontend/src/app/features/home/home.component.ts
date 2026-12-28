@@ -1,60 +1,86 @@
-import { Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { ButtonComponent, MoonComponent, moonPhase, moonPhaseName } from '../../shared/ui';
+
+const RISE_MS = 1800;
 
 @Component({
   selector: 'app-home',
-  standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, ButtonComponent, MoonComponent],
+  styleUrl: './home.component.scss',
   template: `
-    <section class="home">
-      <h1>G-Hotel</h1>
-      @if (auth.user(); as user) {
-        <p>
-          Signed in as <strong>{{ user.nom }}</strong> ({{ user.email }}) — role:
-          {{ user.role }}
-        </p>
-        <button type="button" (click)="logout()">Log out</button>
-      } @else {
-        <p>You are not signed in.</p>
-        <p class="links">
-          <a routerLink="/login">Sign in</a>
-          <span> | </span>
-          <a routerLink="/register">Create an account</a>
-        </p>
-      }
-    </section>
-  `,
-  styles: `
-    .home {
-      max-width: 720px;
-      margin: 2rem auto;
-      padding: 1rem;
-    }
-    button {
-      padding: 0.6rem 1rem;
-      border: 0;
-      border-radius: 4px;
-      background: #8b1a1a;
-      color: #fff;
-      cursor: pointer;
-    }
-    .links a {
-      margin-right: 0.5rem;
+    @if (auth.user(); as user) {
+      <section class="hero tone-night">
+        <div class="inner">
+          <div>
+            <h1>{{ greeting }}, {{ user.nom }}</h1>
+            <p class="moon-name">Tonight's moon: {{ moonName }}</p>
+            @if (user.role === 'admin') {
+              <div class="actions">
+                <a appButton variant="primary" routerLink="/admin/rooms">Manage rooms</a>
+                <a appButton routerLink="/admin/rooms/new">Add a room</a>
+              </div>
+            }
+          </div>
+          <app-moon [phase]="phase()" />
+        </div>
+      </section>
+
+      <section class="account">
+        <h2>Your account</h2>
+        <dl>
+          <div>
+            <dt>Email</dt>
+            <dd>{{ user.email }}</dd>
+          </div>
+          @if (user.telephone) {
+            <div>
+              <dt>Phone</dt>
+              <dd>{{ user.telephone }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Account type</dt>
+            <dd>{{ roles[user.role] }}</dd>
+          </div>
+        </dl>
+      </section>
     }
   `,
 })
 export class HomeComponent {
-  readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
+  protected readonly roles = {
+    client: 'Guest',
+    receptionist: 'Receptionist',
+    admin: 'Administrator',
+  };
 
-  logout(): void {
-    this.auth.logout().subscribe({
-      next: () => this.router.navigate(['/login']),
-      error: () => {
-        this.auth.clearSession();
-        this.router.navigate(['/login']);
-      },
+  private readonly now = new Date();
+  private readonly tonight = moonPhase(this.now);
+  protected readonly greeting = greetingAt(this.now.getHours());
+  protected readonly moonName = moonPhaseName(this.tonight);
+  protected readonly phase = signal(this.tonight);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (!window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches) return;
+      // The moon runs from new to tonight's phase, once.
+      const start = performance.now();
+      const step = (time: number) => {
+        const progress = Math.min(1, Math.max(0, (time - start) / RISE_MS));
+        this.phase.set(this.tonight * (1 - (1 - progress) ** 3));
+        if (progress < 1) frame = requestAnimationFrame(step);
+      };
+      let frame = requestAnimationFrame(step);
+      destroyRef.onDestroy(() => cancelAnimationFrame(frame));
     });
   }
+}
+
+function greetingAt(hour: number): string {
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  return hour >= 12 && hour < 18 ? 'Good afternoon' : 'Good evening';
 }

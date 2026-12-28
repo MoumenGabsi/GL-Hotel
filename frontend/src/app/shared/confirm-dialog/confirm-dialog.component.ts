@@ -1,70 +1,63 @@
 import { Component, ElementRef, afterNextRender, input, output, viewChild } from '@angular/core';
+import { ButtonComponent, NoticeComponent } from '../ui';
 
 /** Asks before something that cannot be undone. Open for as long as it is on the page. */
 @Component({
   selector: 'app-confirm-dialog',
+  imports: [ButtonComponent, NoticeComponent],
   template: `
     <dialog #dialog aria-labelledby="confirm-heading" (cancel)="$event.preventDefault(); cancel()">
       <h2 id="confirm-heading">{{ heading() }}</h2>
       <p>{{ message() }}</p>
       @if (error()) {
-        <p class="error" role="alert">{{ error() }}</p>
+        <app-notice>{{ error() }}</app-notice>
       }
       <div class="actions">
-        <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
-        <button type="button" class="danger" [disabled]="busy()" (click)="confirmed.emit()">
-          {{ busy() ? 'Deleting...' : 'Delete' }}
+        <button appButton type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+        <button
+          appButton
+          type="button"
+          variant="danger-solid"
+          [disabled]="busy()"
+          (click)="confirmed.emit()"
+        >
+          {{ busy() ? busyLabel() : confirmLabel() }}
         </button>
       </div>
     </dialog>
   `,
   styles: `
     dialog {
-      width: min(420px, calc(100vw - 2rem));
-      padding: 1.5rem;
+      width: min(27rem, calc(100vw - 2rem));
+      padding: 1.75rem;
       border: 0;
-      border-radius: 8px;
-      color: inherit;
+      border-radius: var(--radius-panel);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1.5rem 4rem rgb(16 27 59 / 0.35);
     }
     dialog::backdrop {
-      background: rgba(8, 12, 26, 0.55);
+      background: rgb(16 27 59 / 0.65);
     }
-    h2 {
-      margin: 0 0 0.75rem;
-      font-size: 1.2rem;
+    p {
+      margin-top: 0.75rem;
     }
-    .error {
-      color: #b3261e;
+    app-notice {
+      margin-top: 1rem;
     }
     .actions {
       display: flex;
       justify-content: flex-end;
       gap: 0.75rem;
-      margin-top: 1.25rem;
-    }
-    button {
-      padding: 0.55rem 1rem;
-      border: 1px solid #c3cad5;
-      border-radius: 4px;
-      background: #fff;
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-    }
-    .danger {
-      border-color: #b3261e;
-      background: #b3261e;
-      color: #fff;
-    }
-    button:disabled {
-      opacity: 0.6;
-      cursor: default;
+      margin-top: 1.75rem;
     }
   `,
 })
 export class ConfirmDialogComponent {
   readonly heading = input.required<string>();
   readonly message = input.required<string>();
+  readonly confirmLabel = input('Delete');
+  readonly busyLabel = input('Deleting...');
   readonly error = input('');
   readonly busy = input(false);
   readonly confirmed = output<void>();

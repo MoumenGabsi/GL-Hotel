@@ -1,92 +1,111 @@
-<div class="heading">
-  <h1>{{ room() ? 'Edit room ' + room()!.number : loading() ? 'Edit room' : 'Add a room' }}</h1>
-</div>
+<app-page-header
+  [heading]="room() ? 'Edit room ' + room()!.number : loading() ? 'Edit room' : 'Add a room'"
+  backLink="/admin/rooms"
+  backLabel="Rooms"
+/>
 
-<form class="room-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <div class="field">
-    <label for="number">Number</label>
-    <input id="number" type="text" formControlName="number" maxlength="20" />
-    @if (invalid('number')) {
-      <p class="error">Number is required.</p>
-    }
-  </div>
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-panel heading="Details">
+    <div class="fields">
+      <app-field
+        label="Room number"
+        controlId="number"
+        [error]="fieldError(form.controls.number, 'Number is required.')"
+      >
+        <input id="number" type="text" formControlName="number" maxlength="20" />
+      </app-field>
 
-  <div class="field">
-    <label for="type">Type</label>
-    <select id="type" formControlName="typeId">
-      <option [ngValue]="null" disabled>Choose a type</option>
-      @for (type of types(); track type.id) {
-        <option [ngValue]="type.id">{{ type.name }}</option>
-      }
-    </select>
-    @if (invalid('typeId')) {
-      <p class="error">Type is required.</p>
-    }
-  </div>
+      <app-field
+        label="Type"
+        controlId="type"
+        [error]="fieldError(form.controls.typeId, 'Type is required.')"
+      >
+        <select id="type" formControlName="typeId">
+          <option [ngValue]="null" disabled>Choose a type</option>
+          @for (type of types(); track type.id) {
+            <option [ngValue]="type.id">{{ type.name }}</option>
+          }
+        </select>
+      </app-field>
 
-  <div class="field">
-    <label for="capacity">Capacity (guests)</label>
-    <input id="capacity" type="number" formControlName="capacity" min="1" max="100" step="1" />
-    @if (invalid('capacity')) {
-      <p class="error">Capacity must be a whole number from 1 to 100.</p>
-    }
-  </div>
+      <app-field
+        label="Guests"
+        controlId="capacity"
+        [error]="fieldError(form.controls.capacity, 'Guests must be a whole number from 1 to 100.')"
+      >
+        <input id="capacity" type="number" formControlName="capacity" min="1" max="100" step="1" />
+      </app-field>
 
-  <div class="field">
-    <label for="price">Price per night (TND)</label>
-    <input id="price" type="number" formControlName="price" min="0.001" step="0.001" />
-    @if (invalid('price')) {
-      <p class="error">Enter a valid price above 0.</p>
-    }
-  </div>
+      <app-field
+        label="Price per night (TND)"
+        controlId="price"
+        [error]="fieldError(form.controls.price, 'Enter a valid price above 0.')"
+      >
+        <input id="price" type="number" formControlName="price" min="0.001" step="0.001" />
+      </app-field>
 
-  <div class="field wide">
-    <label for="description">Description</label>
-    <textarea id="description" formControlName="description" rows="4" maxlength="2000"></textarea>
-  </div>
+      <app-field class="wide" label="Description" controlId="description">
+        <textarea
+          id="description"
+          formControlName="description"
+          rows="5"
+          maxlength="2000"
+        ></textarea>
+      </app-field>
+    </div>
+  </app-panel>
 
-  <div class="field wide">
+  <app-panel heading="Photos">
     @if (room()?.photos?.length) {
       <ul class="photos">
         @for (photo of room()!.photos; track photo.id) {
           <li>
-            <img [src]="photo.url" [alt]="'Room ' + room()!.number + ', photo ' + ($index + 1)" />
+            <app-photo
+              [src]="photo.url"
+              [alt]="'Room ' + room()!.number + ', photo ' + ($index + 1)"
+            />
             <button
+              appButton
               type="button"
-              class="button danger"
+              variant="danger"
+              [small]="true"
+              [block]="true"
               [attr.aria-label]="'Delete photo ' + ($index + 1)"
               (click)="askToDeletePhoto(photo)"
             >
-              Delete
+              <app-icon name="trash" />Delete
             </button>
           </li>
         }
       </ul>
     }
-    <label for="photos">Add photos</label>
-    <input
-      #photos
-      id="photos"
-      type="file"
-      multiple
-      [accept]="photoTypes"
-      (change)="chooseFiles(photos)"
-    />
-    <p class="hint">JPEG, PNG or WebP, 5 MB each, 10 photos per room. Added when you save.</p>
-    @if (filesError()) {
-      <p class="error" role="alert">{{ filesError() }}</p>
-    }
-  </div>
+    <app-field
+      label="Add photos"
+      controlId="photos"
+      hint="JPEG, PNG or WebP, 5 MB each, 10 photos per room. Added when you save."
+      [error]="filesError()"
+      [announce]="true"
+    >
+      <input
+        #photos
+        id="photos"
+        type="file"
+        multiple
+        [accept]="photoTypes"
+        (change)="chooseFiles(photos)"
+      />
+    </app-field>
+  </app-panel>
 
   @if (errorMessage()) {
-    <p class="error wide" role="alert">{{ errorMessage() }}</p>
+    <app-notice class="wide">{{ errorMessage() }}</app-notice>
   }
 
   <div class="actions wide">
-    <button type="submit" class="button primary" [disabled]="saving() || loading()">
-      {{ saving() ? 'Saving...' : 'Save' }}
+    <button appButton variant="primary" type="submit" [disabled]="saving() || loading()">
+      {{ saving() ? 'Saving...' : 'Save room' }}
     </button>
-    <a class="button" routerLink="/admin/rooms">Cancel</a>
+    <a appButton routerLink="/admin/rooms">Cancel</a>
   </div>
 </form>
 
@@ -94,6 +113,7 @@
   <app-confirm-dialog
     heading="Delete this photo?"
     message="This cannot be undone."
+    confirmLabel="Delete photo"
     [busy]="deletingPhoto()"
     [error]="photoError()"
     (confirmed)="deletePhoto(photo)"

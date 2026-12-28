@@ -8,6 +8,16 @@ import { Room, RoomPhoto, RoomType } from '../../../../core/models/room.model';
 import { RoomsService } from '../../../../core/services/rooms.service';
 import { ConfirmDialogComponent } from '../../../../shared/confirm-dialog/confirm-dialog.component';
 import { serverMessage } from '../../../../shared/server-message';
+import {
+  ButtonComponent,
+  FieldComponent,
+  IconComponent,
+  NoticeComponent,
+  PageHeaderComponent,
+  PanelComponent,
+  PhotoComponent,
+  fieldError,
+} from '../../../../shared/ui';
 
 // The server checks the same limits.
 const MAX_PHOTOS = 10;
@@ -18,8 +28,19 @@ const MAX_PRICE_TND = 2_147_483;
 /** Adds a room, or changes the one whose id is in the URL. */
 @Component({
   selector: 'app-room-form',
-  imports: [ReactiveFormsModule, RouterLink, ConfirmDialogComponent],
-  styleUrl: '../rooms.scss',
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ConfirmDialogComponent,
+    ButtonComponent,
+    FieldComponent,
+    IconComponent,
+    NoticeComponent,
+    PageHeaderComponent,
+    PanelComponent,
+    PhotoComponent,
+  ],
+  styleUrl: './room-form.component.scss',
   templateUrl: './room-form.component.html',
 })
 export class RoomFormComponent {
@@ -27,6 +48,7 @@ export class RoomFormComponent {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
 
+  protected readonly fieldError = fieldError;
   protected readonly photoTypes = PHOTO_TYPES.join(',');
   /** The saved room; null while adding a new one. */
   protected readonly room = signal<Room | null>(null);
@@ -76,11 +98,6 @@ export class RoomFormComponent {
       // Still "loading": without the room there is nothing to save.
       error: showError,
     });
-  }
-
-  protected invalid(name: keyof typeof this.form.controls): boolean {
-    const control = this.form.controls[name];
-    return control.touched && control.invalid;
   }
 
   protected chooseFiles(input: HTMLInputElement): void {
