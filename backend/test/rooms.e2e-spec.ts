@@ -162,6 +162,12 @@ describe('Rooms (e2e)', () => {
         capacity: 2,
         description: sent.description,
         pricePerNightMillimes: 150_500,
+        // The seed takes 10 % off double rooms.
+        currentOffer: {
+          name: 'Offre Double -10 %',
+          endsOn: expect.any(String) as string,
+          priceMillimes: 135_450,
+        },
         amenities: [],
         photos: [],
       });
@@ -225,6 +231,7 @@ describe('Rooms (e2e)', () => {
         ...room,
         type: { id: type.id, name: 'Suite' },
         pricePerNightMillimes: 99_000,
+        currentOffer: null,
       });
       await call('patch', `rooms/${room.id}`).send({}).expect(200);
     });

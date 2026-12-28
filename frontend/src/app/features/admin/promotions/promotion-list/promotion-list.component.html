@@ -1,0 +1,78 @@
+<app-page-header
+  heading="Promotions"
+  summary="They do not add up: each night gets the one with the lowest price."
+>
+  <a appButton variant="primary" routerLink="/admin/promotions/new"
+    ><app-icon name="plus" />Add a promotion</a
+  >
+</app-page-header>
+
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+} @else if (promotions(); as list) {
+  @if (list.length) {
+    <app-table>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Discount per night</th>
+            <th scope="col">Nights</th>
+            <th scope="col">Applies to</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="numeric">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (promotion of list; track promotion.id) {
+            <tr>
+              <td class="name">{{ promotion.name }}</td>
+              <td data-label="Discount per night">{{ discount(promotion) }}</td>
+              <td data-label="Nights">{{ nights(promotion) }}</td>
+              <td data-label="Applies to">{{ covered(promotion) }}</td>
+              <td data-label="Status">{{ status(promotion) }}</td>
+              <td class="actions">
+                <a
+                  appButton
+                  [small]="true"
+                  [routerLink]="['/admin/promotions', promotion.id, 'edit']"
+                  [attr.aria-label]="'Edit ' + promotion.name"
+                  ><app-icon name="edit" />Edit</a
+                >
+                <button
+                  appButton
+                  type="button"
+                  variant="danger"
+                  [small]="true"
+                  [attr.aria-label]="'Delete ' + promotion.name"
+                  (click)="askToDelete(promotion)"
+                >
+                  <app-icon name="trash" />Delete
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-table>
+  } @else {
+    <app-empty-state
+      heading="There are no promotions yet."
+      message="Add one with its discount, its dates and the rooms it covers."
+    />
+  }
+} @else {
+  <app-loading label="Loading promotions..." />
+}
+
+@if (toDelete(); as promotion) {
+  <app-confirm-dialog
+    [heading]="'Delete ' + promotion.name + '?'"
+    message="Its rooms go back to their usual price. Reservations already made keep theirs."
+    confirmLabel="Delete promotion"
+    [busy]="deleting()"
+    [error]="deleteError()"
+    (confirmed)="deletePromotion(promotion)"
+    (cancelled)="toDelete.set(null)"
+  />
+}

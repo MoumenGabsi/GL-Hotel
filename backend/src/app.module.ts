@@ -9,6 +9,7 @@ import { AmenitiesModule } from './modules/amenities/amenities.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { PricingModule } from './modules/pricing/pricing.module.js';
 import { ProfileModule } from './modules/profile/profile.module.js';
+import { PromotionsModule } from './modules/promotions/promotions.module.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -30,6 +31,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     PricingModule,
     ProfileModule,
+    PromotionsModule,
     RoomsModule,
   ],
   controllers: [AppController],

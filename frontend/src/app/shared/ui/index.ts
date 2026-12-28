@@ -12,4 +12,5 @@ export * from './page-header.component';
 export * from './panel.component';
 export * from './password-toggle.component';
 export * from './photo.component';
+export * from './price.component';
 export * from './table.component';

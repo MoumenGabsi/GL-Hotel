@@ -37,7 +37,10 @@
                 }
               </td>
               <td data-label="Price per night" class="numeric">
-                {{ formatTnd(room.pricePerNightMillimes) }}
+                <app-price
+                  [usual]="room.pricePerNightMillimes"
+                  [offer]="room.currentOffer?.priceMillimes"
+                />
               </td>
               <td class="actions">
                 <a

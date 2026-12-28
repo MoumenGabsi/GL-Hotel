@@ -135,7 +135,25 @@ ever added up. The page is `/admin/prices`; a single room is priced on its own f
 - `PricingService.quoteStay(roomId, checkIn, checkOut)` is the only place that prices a stay (GH-14, GH-17):
   import `PricingModule`. It gives each night and the total. Pass it the manager of the transaction that locked
   the room, then save its nights in `reservation_nights`.
-- Those saved nights are what the client pays: a later price change does not touch them.
+- Rooms come with `currentOffer`: tonight's promotional price (`name`, `endsOn`, `priceMillimes`), or null. Show
+  it with `<app-price>`, which crosses out the usual price. For other dates, use `quoteStay`.
+- The nights saved with a reservation are what the client pays: a later price change does not touch them.
+
+## Promotions
+
+For administrators only, under `/admin/promotions`.
+
+| Request | Body |
+| --- | --- |
+| `GET /api/promotions`, `GET /api/promotions/:id` | |
+| `POST /api/promotions`, `PUT /api/promotions/:id` | `name`, `discountType` (`percentage` or `amount`), `discountValue` (whole percent, or millimes), `startsOn`, `endsOn`, `roomIds`, `roomTypeIds` |
+| `DELETE /api/promotions/:id` | |
+
+- `startsOn` and `endsOn` are the first and last discounted nights. A stay is discounted night by night.
+- Promotions do not add up: each night gets the one with the lowest price.
+- A percentage is rounded to the nearest millime.
+- A discount that leaves nothing to pay in one of its rooms is refused. If the price of a room drops later,
+  the promotion is ignored for that room.
 
 ## Test
 

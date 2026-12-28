@@ -4,7 +4,6 @@ import { RouterLink } from '@angular/router';
 import { Room } from '../../../../core/models/room.model';
 import { RoomsService } from '../../../../core/services/rooms.service';
 import { ConfirmDialogComponent } from '../../../../shared/confirm-dialog/confirm-dialog.component';
-import { formatTnd } from '../../../../shared/money';
 import { serverMessage } from '../../../../shared/server-message';
 import {
   ButtonComponent,
@@ -14,6 +13,7 @@ import {
   NoticeComponent,
   PageHeaderComponent,
   PhotoComponent,
+  PriceComponent,
   TableComponent,
 } from '../../../../shared/ui';
 
@@ -29,6 +29,7 @@ import {
     NoticeComponent,
     PageHeaderComponent,
     PhotoComponent,
+    PriceComponent,
     TableComponent,
   ],
   styleUrl: './room-list.component.scss',
@@ -37,7 +38,6 @@ import {
 export class RoomListComponent {
   private readonly roomsApi = inject(RoomsService);
 
-  protected readonly formatTnd = formatTnd;
   protected readonly rooms = signal<Room[] | null>(null);
   protected readonly summary = computed(() => {
     const count = this.rooms()?.length;
