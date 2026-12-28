@@ -7,6 +7,7 @@
       @if (auth.user(); as user) {
         @if (user.role === 'admin') {
           <a class="link" routerLink="/admin/rooms" routerLinkActive="current">Rooms</a>
+          <a class="link" routerLink="/admin/amenities" routerLinkActive="current">Amenities</a>
         }
         <a class="link" routerLink="/profile" routerLinkActive="current">Profile</a>
         <span class="user">{{ user.nom }}</span>

@@ -12,6 +12,7 @@ const room = {
   capacity: 2,
   description: 'Sea view',
   pricePerNightMillimes: 165_500,
+  amenities: [{ id: 5, name: 'Wi-Fi' }],
   photos: [{ id: 3, url: '/api/rooms/7/photos/3' }],
 };
 
@@ -69,6 +70,12 @@ describe('Room administration', () => {
     await open('/admin/rooms/7/edit');
     http.expectOne('/api/room-types').flush({ roomTypes: [room.type] });
     http.expectOne('/api/rooms/7').flush({ room });
+    http.expectOne('/api/amenities').flush({
+      amenities: [
+        { id: 6, name: 'Sea view', roomCount: 0 },
+        { id: 5, name: 'Wi-Fi', roomCount: 1 },
+      ],
+    });
     await harness.fixture.whenStable();
   };
 
@@ -86,6 +93,7 @@ describe('Room administration', () => {
     http.expectOne('/api/rooms').flush({ rooms: [room] });
     await harness.fixture.whenStable();
     expect(page().querySelector('tbody')!.textContent).toContain('165.500 TND');
+    expect(page().querySelector('tbody')!.textContent).toContain('Wi-Fi');
 
     await click('tbody .danger');
     expect(page().querySelector('dialog')!.textContent).toContain('Delete room 202?');
@@ -134,10 +142,21 @@ describe('Room administration', () => {
       capacity: 2,
       description: 'Sea view',
       pricePerNightMillimes: 99_999,
+      amenityIds: [5],
     });
     call.flush({ message: 'Already exists.' }, { status: 409, statusText: 'Conflict' });
     await harness.fixture.whenStable();
     expect(page().querySelector('[role=alert]')!.textContent).toBe('Already exists.');
+  });
+
+  it('ticks the amenities of the room and sends the new choice', async () => {
+    await openEdit();
+    const boxes = [...page().querySelectorAll<HTMLInputElement>('app-checkbox-group input')];
+    expect(boxes.map(({ checked }) => checked)).toEqual([false, true]);
+    boxes.forEach((box) => box.click());
+    await submit();
+    const call = http.expectOne({ method: 'PATCH', url: '/api/rooms/7' });
+    expect(call.request.body.amenityIds).toEqual([6]);
   });
 
   it('does not create the room twice when its photos fail', async () => {

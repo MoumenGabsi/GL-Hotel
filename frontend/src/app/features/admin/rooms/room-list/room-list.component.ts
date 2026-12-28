@@ -58,6 +58,10 @@ export class RoomListComponent {
     return (room.pricePerNightMillimes / 1000).toFixed(3);
   }
 
+  protected amenities(room: Room): string {
+    return room.amenities.map(({ name }) => name).join(', ');
+  }
+
   protected askToDelete(room: Room): void {
     this.deleteError.set('');
     this.toDelete.set(room);

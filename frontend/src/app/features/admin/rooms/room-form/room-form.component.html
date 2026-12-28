@@ -52,6 +52,15 @@
           maxlength="2000"
         ></textarea>
       </app-field>
+
+      @if (amenities().length) {
+        <app-checkbox-group
+          class="wide"
+          label="Amenities"
+          [options]="amenities()"
+          [(selected)]="amenityIds"
+        />
+      }
     </div>
   </app-panel>
 

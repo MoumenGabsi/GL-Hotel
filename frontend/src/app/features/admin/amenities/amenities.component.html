@@ -1,0 +1,139 @@
+<app-page-header heading="Amenities" summary="What a room can offer, such as Wi-Fi or a sea view" />
+
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+} @else if (amenities(); as list) {
+  <div class="layout">
+    @if (list.length) {
+      <app-table>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Used by</th>
+              <th scope="col" class="numeric">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (amenity of list; track amenity.id) {
+              <tr>
+                @if (renamed()?.id === amenity.id) {
+                  <td colspan="3">
+                    <form
+                      class="rename"
+                      [formGroup]="renameForm"
+                      (ngSubmit)="rename(amenity)"
+                      (keydown.escape)="renamed.set(null)"
+                      novalidate
+                    >
+                      <app-field
+                        [label]="'New name for ' + amenity.name"
+                        controlId="rename"
+                        [announce]="true"
+                        [error]="
+                          fieldError(renameForm.controls.name, 'Name is required.') || renameError()
+                        "
+                      >
+                        <input
+                          #renameInput
+                          id="rename"
+                          type="text"
+                          formControlName="name"
+                          maxlength="50"
+                        />
+                      </app-field>
+                      <div class="buttons">
+                        <button
+                          appButton
+                          variant="primary"
+                          type="submit"
+                          [small]="true"
+                          [disabled]="renaming()"
+                        >
+                          {{ renaming() ? 'Saving...' : 'Save name' }}
+                        </button>
+                        <button
+                          appButton
+                          type="button"
+                          [small]="true"
+                          [disabled]="renaming()"
+                          (click)="renamed.set(null)"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  </td>
+                } @else {
+                  <td class="name">{{ amenity.name }}</td>
+                  <td data-label="Used by">{{ usage(amenity) }}</td>
+                  <td class="actions">
+                    <button
+                      appButton
+                      type="button"
+                      class="edit"
+                      [small]="true"
+                      [attr.aria-label]="'Rename ' + amenity.name"
+                      (click)="startRenaming(amenity)"
+                    >
+                      <app-icon name="edit" />Rename
+                    </button>
+                    <button
+                      appButton
+                      type="button"
+                      variant="danger"
+                      [small]="true"
+                      [attr.aria-label]="'Delete ' + amenity.name"
+                      (click)="askToDelete(amenity)"
+                    >
+                      <app-icon name="trash" />Delete
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-table>
+    } @else {
+      <app-empty-state
+        heading="There are no amenities yet."
+        message="Add the first one, then tick it on the rooms that have it."
+      />
+    }
+
+    <app-panel heading="Add an amenity">
+      <form class="add" [formGroup]="addForm" (ngSubmit)="add()" novalidate>
+        <app-field
+          label="Name"
+          controlId="name"
+          [announce]="true"
+          [error]="fieldError(addForm.controls.name, 'Name is required.') || addError()"
+        >
+          <input id="name" type="text" formControlName="name" maxlength="50" />
+        </app-field>
+        <button appButton variant="primary" type="submit" [disabled]="adding()">
+          {{ adding() ? 'Adding...' : 'Add amenity' }}
+        </button>
+      </form>
+    </app-panel>
+  </div>
+} @else {
+  <app-loading label="Loading amenities..." />
+}
+
+@if (toDelete(); as amenity) {
+  <app-confirm-dialog
+    [heading]="'Delete ' + amenity.name + '?'"
+    [message]="
+      amenity.roomCount
+        ? 'It will be removed from ' + usage(amenity) + '. This cannot be undone.'
+        : 'No room uses it. This cannot be undone.'
+    "
+    confirmLabel="Delete amenity"
+    [busy]="deleting()"
+    [error]="deleteError()"
+    (confirmed)="deleteAmenity(amenity)"
+    (cancelled)="toDelete.set(null)"
+  />
+}

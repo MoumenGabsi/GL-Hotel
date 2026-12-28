@@ -16,7 +16,7 @@
             <th scope="col">Room</th>
             <th scope="col">Type</th>
             <th scope="col" class="numeric">Guests</th>
-            <th scope="col">Description</th>
+            <th scope="col">Description and amenities</th>
             <th scope="col" class="numeric">Price per night</th>
             <th scope="col" class="numeric">Actions</th>
           </tr>
@@ -28,7 +28,14 @@
               <td class="number">{{ room.number }}</td>
               <td data-label="Type">{{ room.type.name }}</td>
               <td data-label="Guests" class="numeric">{{ room.capacity }}</td>
-              <td class="description" [title]="room.description">{{ room.description }}</td>
+              <td class="about">
+                @if (room.description) {
+                  <p class="description" [title]="room.description">{{ room.description }}</p>
+                }
+                @if (room.amenities.length) {
+                  <p class="amenities">{{ amenities(room) }}</p>
+                }
+              </td>
               <td data-label="Price per night" class="numeric">{{ price(room) }} TND</td>
               <td class="actions">
                 <a

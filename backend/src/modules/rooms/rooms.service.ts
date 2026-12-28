@@ -5,12 +5,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource, type EntityManager, MoreThanOrEqual } from 'typeorm';
 import {
-  DataSource,
-  type EntityManager,
-  MoreThanOrEqual,
-  QueryFailedError,
-} from 'typeorm';
+  databaseRefusal,
+  FOREIGN_KEY_VIOLATION,
+  UNIQUE_VIOLATION,
+} from '../../common/database-error.js';
 import { hotelToday } from '../../common/hotel-date.js';
 import {
   Reservation,
@@ -21,9 +21,6 @@ import {
 } from '../../database/entities/index.js';
 import type { CreateRoomDto, UpdateRoomDto } from './dto/room.dto.js';
 import { PhotoStorage } from './photo-storage.service.js';
-
-const UNIQUE_VIOLATION = '23505';
-const FOREIGN_KEY_VIOLATION = '23503';
 
 export const MAX_PHOTOS_PER_ROOM = 10;
 
@@ -39,6 +36,8 @@ export interface UploadedPhoto {
   buffer: Buffer;
 }
 
+const { compare } = new Intl.Collator('en', { numeric: true });
+
 @Injectable()
 export class RoomsService {
   constructor(
@@ -48,9 +47,8 @@ export class RoomsService {
 
   async findAll() {
     const rooms = await this.dataSource.manager.find(Room, {
-      relations: { type: true, photos: true },
+      relations: { type: true, photos: true, amenities: true },
     });
-    const { compare } = new Intl.Collator('en', { numeric: true });
     return rooms
       .sort((a, b) => compare(a.number, b.number))
       .map((room) => toRoomView(room));
@@ -63,7 +61,7 @@ export class RoomsService {
   async findOne(id: number) {
     const room = await this.dataSource.manager.findOne(Room, {
       where: { id },
-      relations: { type: true, photos: true },
+      relations: { type: true, photos: true, amenities: true },
     });
     if (!room) throw roomNotFound();
     return toRoomView(room);
@@ -71,7 +69,9 @@ export class RoomsService {
 
   async create(dto: CreateRoomDto) {
     const { id } = await explainRefusal(() =>
-      this.dataSource.manager.save(this.dataSource.manager.create(Room, dto)),
+      this.dataSource.manager.save(
+        this.dataSource.manager.create(Room, withAmenities(dto)),
+      ),
     );
     return this.findOne(id);
   }
@@ -80,7 +80,7 @@ export class RoomsService {
     await explainRefusal(() =>
       this.dataSource.transaction(async (db) => {
         const room = await lockRoom(db, id);
-        await db.save(db.merge(Room, room, dto));
+        await db.save(Object.assign(room, withAmenities(dto)));
       }),
     );
     return this.findOne(id);
@@ -182,19 +182,28 @@ async function lockRoom(db: EntityManager, id: number): Promise<Room> {
   return room;
 }
 
+/** Names the amenities as TypeORM expects; without a list, they are left alone. */
+function withAmenities({ amenityIds, ...columns }: UpdateRoomDto) {
+  return amenityIds
+    ? { ...columns, amenities: amenityIds.map((id) => ({ id })) }
+    : columns;
+}
+
 /** Turns what the database refuses about a room into a clear answer. */
 async function explainRefusal<T>(write: () => Promise<T>): Promise<T> {
   try {
     return await write();
   } catch (error) {
-    const code =
-      error instanceof QueryFailedError &&
-      (error.driverError as { code?: string }).code;
+    const { code, table } = databaseRefusal(error);
     if (code === UNIQUE_VIOLATION) {
       throw new ConflictException('A room with this number already exists.');
     }
     if (code === FOREIGN_KEY_VIOLATION) {
-      throw new BadRequestException('This room type does not exist.');
+      throw new BadRequestException(
+        table === 'room_amenities'
+          ? 'One of these amenities does not exist.'
+          : 'This room type does not exist.',
+      );
     }
     throw error;
   }
@@ -209,6 +218,9 @@ function toRoomView(room: Room) {
     capacity: room.capacity,
     description: room.description,
     pricePerNightMillimes: room.pricePerNightMillimes,
+    amenities: [...room.amenities]
+      .sort((a, b) => compare(a.name, b.name))
+      .map(({ id, name }) => ({ id, name })),
     photos: [...room.photos]
       .sort((a, b) => a.position - b.position)
       .map(({ id }) => ({ id, url: `/api/rooms/${room.id}/photos/${id}` })),
