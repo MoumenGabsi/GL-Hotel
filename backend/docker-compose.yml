@@ -1,8 +1,10 @@
-# Local development database. Reads its settings from backend/.env.
+# Local development: database, backend and frontend. Reads its settings from backend/.env.
 name: g-hotel
+
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER:?copy .env.example to .env}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env}
@@ -21,5 +23,39 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  backend:
+    build: .
+    init: true
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # Inside Docker the database is reached by its service name.
+      PORT: 3001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      # File change events do not cross from Windows into the container.
+      TSC_WATCHFILE: DynamicPriorityPolling
+      TSC_WATCHDIRECTORY: RecursiveDirectoryUsingDynamicPriorityPolling
+    ports:
+      - '127.0.0.1:3001:3001'
+    volumes:
+      - ./src:/app/src
+
+  frontend:
+    build: ../frontend
+    init: true
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - '127.0.0.1:4200:4200'
+    volumes:
+      - ../frontend/src:/app/src
+      - ../frontend/public:/app/public
+
 volumes:
   postgres_data:

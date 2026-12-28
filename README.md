@@ -8,7 +8,7 @@ Monorepo skeleton for a hotel management app.
 ## Prerequisites
 
 - Node.js 24 and npm
-- Docker Desktop, running (for the PostgreSQL database)
+- Docker Desktop, running
 
 ## Install
 
@@ -28,6 +28,26 @@ The seed creates `client@g-hotel.test`, `reception@g-hotel.test` and
 `admin@g-hotel.test`. Their password is `SEED_PASSWORD` in `backend/.env`.
 
 ## Run
+
+With Docker Desktop running and `backend/.env` in place, from the repository root:
+
+```bash
+docker compose up -d
+```
+
+This starts the database, the backend and the frontend, and applies any new migration.
+They then come back on their own whenever Docker Desktop starts, unless you stop them.
+
+- Edits in `src/` reload by themselves.
+- After changing anything else (`package.json`, `angular.json`...): `docker compose up -d --build`
+- Logs: `docker compose logs -f backend frontend`
+- Stop everything, keeping the data: `docker compose down`
+- Test data, on an empty database: `docker compose exec backend npm run db:seed`
+
+### Without Docker
+
+Only the database runs in Docker. If the containers above are running, first free their ports with
+`docker compose stop backend frontend`.
 
 Start the backend (port 3001, global prefix `api`):
 
@@ -68,7 +88,7 @@ The schema only changes through migrations. To change it:
 5. Commit the migration, and tell the other member.
 
 Never edit a migration that is already on the main branch: add a new one.
-`npm run db:revert` undoes the last one. `npm run db:down` stops the database and keeps its data.
+`npm run db:revert` undoes the last one. `npm run db:down` stops all the containers and keeps the data.
 
 ### Conventions
 

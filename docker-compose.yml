@@ -1,0 +1,4 @@
+# Lets `docker compose` run from the repository root. The services are in backend/.
+name: g-hotel
+include:
+  - backend/docker-compose.yml
