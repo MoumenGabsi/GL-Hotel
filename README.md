@@ -132,6 +132,22 @@ Any logged-in user can read; only an administrator can write. The pages are unde
 - The database accepts a reservation for a deleted room: whoever creates reservations must check `deletedAt`,
   after locking the room.
 
+## Room status
+
+For receptionists and administrators, on `/reception/rooms`. Clients never receive the status.
+
+| Request | Body |
+| --- | --- |
+| `GET /api/room-statuses` | |
+| `POST /api/room-statuses/:roomId/clean` | |
+
+- A room only goes from free to occupied (check-in), to waiting to be cleaned (check-out), then to free again
+  (staff). Anything else is refused (409).
+- GH-18: import `RoomsModule` and call `RoomStatusService.occupy(db, roomId)` or `vacate(db, roomId)` with the
+  manager of the transaction that changes the reservation, so both succeed or neither does.
+- The status is the state right now. Never use it to know if a room is available on given dates (GH-12): only the
+  reservations tell.
+
 ## Amenities
 
 Any logged-in user can read; only an administrator can write. The page is `/admin/amenities`; amenities are

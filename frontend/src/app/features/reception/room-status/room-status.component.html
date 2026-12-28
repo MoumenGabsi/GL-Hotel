@@ -1,0 +1,74 @@
+<app-page-header heading="Room status" summary="The state of each room right now">
+  <button appButton type="button" [disabled]="refreshing()" (click)="refresh()">
+    {{ refreshing() ? 'Refreshing...' : 'Refresh' }}
+  </button>
+</app-page-header>
+
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+}
+@if (successMessage()) {
+  <app-notice tone="success">{{ successMessage() }}</app-notice>
+}
+
+@if (rooms(); as list) {
+  @if (list.length) {
+    <dl class="counts">
+      @for (group of counts(); track group.status) {
+        <div>
+          <dt>{{ group.label }}</dt>
+          <dd>{{ group.count }}</dd>
+        </div>
+      }
+    </dl>
+
+    <app-table>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Room</th>
+            <th scope="col">Type</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="numeric">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (room of list; track room.id) {
+            <tr>
+              <td class="number">{{ room.number }}</td>
+              <td data-label="Type">{{ room.type.name }}</td>
+              <td data-label="Status">
+                <app-badge [tone]="statuses[room.status].tone">{{
+                  statuses[room.status].label
+                }}</app-badge>
+              </td>
+              <td class="actions">
+                @if (room.status === 'to_clean') {
+                  <button
+                    appButton
+                    type="button"
+                    [small]="true"
+                    [disabled]="busyId() !== null"
+                    [attr.aria-label]="'Mark room ' + room.number + ' as clean'"
+                    (click)="markClean(room)"
+                  >
+                    <app-icon name="check" />{{
+                      busyId() === room.id ? 'Saving...' : 'Mark as clean'
+                    }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-table>
+  } @else {
+    <app-empty-state
+      heading="There are no rooms yet."
+      message="They appear here once an administrator adds them."
+    />
+  }
+} @else if (refreshing()) {
+  <app-loading label="Loading rooms..." />
+}
