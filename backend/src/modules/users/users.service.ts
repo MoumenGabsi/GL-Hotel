@@ -1,7 +1,11 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
-import { User } from '../../database/entities/index.js';
+import { User, UserRole } from '../../database/entities/index.js';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -57,6 +61,17 @@ export class UsersService {
 
   async updatePassword(id: number, passwordHash: string): Promise<void> {
     await this.users.update({ id }, { passwordHash });
+  }
+
+  findAll(): Promise<User[]> {
+    return this.users.find({ order: { id: 'ASC' } });
+  }
+
+  /** Changing a role takes effect on the next request: AuthGuard reloads the user. */
+  async updateRole(id: number, role: UserRole): Promise<User> {
+    const result = await this.users.update({ id }, { role });
+    if (!result.affected) throw new NotFoundException('User not found.');
+    return this.users.findOneByOrFail({ id });
   }
 
   /** Only these queries read the password hash. */

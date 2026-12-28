@@ -84,7 +84,31 @@ Backend: http://localhost:3001/api
 - No e-mail is sent yet: in development, the reset link is printed in the backend logs.
 - To protect a route, import `AuthModule`, add `@UseGuards(AuthGuard)` and read `req.user`.
   In Angular, use `canActivate: [authGuard]`.
-- To keep a route for some roles, add `@RequireRole(UserRole.Admin)` instead. In Angular, use `adminGuard`.
+- To protect a route by role, put `@RequireRole(UserRole.Admin)` on the controller or handler.
+  In Angular, use `canActivate: [roleGuard('admin')]`, or the ready-made `adminGuard` /
+  `receptionGuard`. The server always checks again on every request.
+
+## Roles
+
+Three roles: `client` (Guest), `receptionist` and `admin` (Administrator). Every account created by
+`POST /api/auth/register` gets `client`; a `role` field in the body is refused (400). The first
+administrator (`admin@g-hotel.test`) is created with a hashed `SEED_PASSWORD` by `npm run db:seed` —
+no password is written in the code, and no seed runs in production.
+
+Only an administrator can read accounts or change roles, from the `/admin/users` page or via:
+
+| Request | Body |
+| --- | --- |
+| `GET /api/users` | |
+| `PATCH /api/users/:id/role` | `role`: `client`, `receptionist` or `admin` |
+
+An administrator cannot change their own role. A role change takes effect on the account's next
+request, even on an already open session.
+
+**Protecting a new route:** add `@UseGuards(AuthGuard)` and `@RequireRole(UserRole.Admin)` (or
+`UserRole.Receptionist, UserRole.Admin`) to the NestJS controller, then
+`canActivate: [adminGuard]` (or `roleGuard(...)`) to the Angular route, and show its menu entry
+only for the matching `user.role`.
 
 ## Rooms
 

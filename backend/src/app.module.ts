@@ -7,6 +7,7 @@ import { AppService } from './app.service.js';
 import { databaseOptions } from './config/database.config.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { ProfileModule } from './modules/profile/profile.module.js';
+import { RolesModule } from './modules/roles/roles.module.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -26,6 +27,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     AuthModule,
     ProfileModule,
+    RolesModule,
     RoomsModule,
   ],
   controllers: [AppController],
