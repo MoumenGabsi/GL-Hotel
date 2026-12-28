@@ -10,6 +10,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
   },
   {
+    path: 'profile',
+    title: 'Hotel Del Luna | Profile',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profile/profile.component').then((m) => m.ProfileComponent),
+  },
+  {
     path: 'login',
     title: 'Hotel Del Luna | Login',
     data: { fullPage: true },

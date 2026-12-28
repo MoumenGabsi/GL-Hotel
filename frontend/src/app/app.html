@@ -8,6 +8,7 @@
         @if (user.role === 'admin') {
           <a class="link" routerLink="/admin/rooms" routerLinkActive="current">Rooms</a>
         }
+        <a class="link" routerLink="/profile" routerLinkActive="current">Profile</a>
         <span class="user">{{ user.nom }}</span>
         <button appButton type="button" class="logout" [small]="true" (click)="logout()">
           Log out

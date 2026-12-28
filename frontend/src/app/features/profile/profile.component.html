@@ -1,0 +1,115 @@
+<app-page-header heading="My profile" summary="Update your contact details and password" />
+
+<div class="panels">
+  <app-panel heading="Contact details">
+    <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+      <app-field
+        label="Name"
+        controlId="profile-nom"
+        [error]="fieldError(profileForm.controls.nom, 'Name is required.')"
+      >
+        <input id="profile-nom" type="text" formControlName="nom" autocomplete="name" />
+      </app-field>
+
+      <app-field
+        label="Email"
+        controlId="profile-email"
+        [error]="fieldError(profileForm.controls.email, 'Enter a valid email address.')"
+      >
+        <input id="profile-email" type="email" formControlName="email" autocomplete="email" />
+      </app-field>
+
+      <app-field
+        label="Phone"
+        controlId="profile-telephone"
+        [error]="fieldError(profileForm.controls.telephone, 'Phone number is required.')"
+      >
+        <input id="profile-telephone" type="tel" formControlName="telephone" autocomplete="tel" />
+      </app-field>
+
+      @if (profileMessage()) {
+        <app-notice tone="success">{{ profileMessage() }}</app-notice>
+      }
+      @if (profileError()) {
+        <app-notice>{{ profileError() }}</app-notice>
+      }
+
+      <button appButton variant="primary" type="submit" [disabled]="savingProfile()">
+        {{ savingProfile() ? 'Saving...' : 'Save details' }}
+      </button>
+    </form>
+  </app-panel>
+
+  <app-panel heading="Change password">
+    <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+      <app-field
+        label="Current password"
+        controlId="current-password"
+        [error]="
+          fieldError(passwordForm.controls.ancienMotDePasse, 'Current password is required.')
+        "
+      >
+        <input
+          #currentPassword
+          id="current-password"
+          type="password"
+          formControlName="ancienMotDePasse"
+          autocomplete="current-password"
+        />
+        <app-password-toggle [field]="currentPassword" />
+      </app-field>
+
+      <app-field
+        label="New password"
+        controlId="new-password"
+        hint="At least 8 characters"
+        [error]="
+          fieldError(passwordForm.controls.nouveauMotDePasse, {
+            required: 'New password is required.',
+            minlength: 'Password must be at least 8 characters.',
+          })
+        "
+      >
+        <input
+          #newPassword
+          id="new-password"
+          type="password"
+          formControlName="nouveauMotDePasse"
+          autocomplete="new-password"
+        />
+        <app-password-toggle [field]="newPassword" />
+      </app-field>
+
+      <app-field
+        label="Confirm new password"
+        controlId="confirm-password"
+        [error]="
+          passwordForm.controls.confirmationMotDePasse.touched &&
+          passwordForm.hasError('passwordMismatch')
+            ? 'Passwords do not match.'
+            : ''
+        "
+      >
+        <input
+          #confirmPassword
+          id="confirm-password"
+          type="password"
+          formControlName="confirmationMotDePasse"
+          autocomplete="new-password"
+        />
+        <app-password-toggle [field]="confirmPassword" />
+      </app-field>
+
+      @if (passwordMessage()) {
+        <app-notice tone="success">{{ passwordMessage() }}</app-notice>
+      }
+      @if (passwordError()) {
+        <app-notice>{{ passwordError() }}</app-notice>
+      }
+
+      <button appButton variant="primary" type="submit" [disabled]="savingPassword()">
+        {{ savingPassword() ? 'Changing...' : 'Change password' }}
+      </button>
+    </form>
+  </app-panel>
+</div>

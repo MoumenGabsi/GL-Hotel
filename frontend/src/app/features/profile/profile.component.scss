@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  width: 100%;
+  max-width: calc(var(--page-width) + 2 * var(--page-gutter));
+  margin: 0 auto;
+  padding: 2.5rem var(--page-gutter) 4rem;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  align-items: start;
+  gap: 1.25rem;
+}
+
+form {
+  display: grid;
+  gap: 1.125rem;
+}
+
+button {
+  justify-self: start;
+}
