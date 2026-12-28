@@ -1,0 +1,25 @@
+# Local development database. Reads its settings from backend/.env.
+name: g-hotel
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: ${DB_NAME:?copy .env.example to .env}
+    ports:
+      - '127.0.0.1:${DB_PORT:-5433}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: the image's first-run setup server only listens on the socket.
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"',
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  postgres_data:
