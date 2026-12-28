@@ -63,12 +63,13 @@ import {
                       #select
                       [id]="'role-' + person.id"
                       class="role-select"
-                      [value]="person.role"
                       [disabled]="person.id === auth.user()?.id || busyId() === person.id"
                       (change)="changeRole(person, select.value, select)"
                     >
                       @for (role of roles; track role) {
-                        <option [value]="role">{{ labels[role] }}</option>
+                        <option [value]="role" [selected]="role === person.role">
+                          {{ labels[role] }}
+                        </option>
                       }
                     </select>
                   </td>

@@ -74,6 +74,8 @@ describe('Users and roles page', () => {
 
     expect(page().querySelectorAll('tbody tr')).toHaveLength(2);
     expect(select(1).disabled).toBe(true);
+    // Each account shows its own role from the start, not the first of the list.
+    expect(select(1).value).toBe('admin');
     expect(select(2).value).toBe('client');
     expect(Array.from(select(2).options).map((o) => o.value)).toEqual([
       'client',
