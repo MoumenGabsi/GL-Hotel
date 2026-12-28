@@ -1,3 +1,4 @@
+export * from './badge.component';
 export * from './button.component';
 export * from './checkbox-group.component';
 export * from './empty-state.component';
