@@ -6,6 +6,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { databaseOptions } from './config/database.config.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { RoomsModule } from './modules/rooms/rooms.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -23,6 +24,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'backend',
     }),
     AuthModule,
+    RoomsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

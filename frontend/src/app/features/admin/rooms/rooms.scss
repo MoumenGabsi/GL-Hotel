@@ -1,0 +1,151 @@
+// Shared by the room list and the room form.
+
+:host {
+  display: block;
+  max-width: 1040px;
+  margin: 1rem auto;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  border: 1px solid #c3cad5;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.primary {
+  border-color: #18345e;
+  background: #18345e;
+  color: #fff;
+}
+
+.danger {
+  border-color: #b3261e;
+  color: #b3261e;
+}
+
+.error {
+  color: #b3261e;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 8px;
+  background: #fff;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.75rem;
+  border-bottom: 1px solid #e5e8ee;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.thumb {
+  display: block;
+  width: 72px;
+  height: 48px;
+  border-radius: 4px;
+  background: #e5e8ee;
+  object-fit: cover;
+}
+
+.description {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.price,
+.actions {
+  white-space: nowrap;
+}
+
+.actions .button + .button {
+  margin-left: 0.5rem;
+}
+
+.room-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.1rem;
+  padding: 1.5rem;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    padding: 0.6rem;
+    border: 1px solid #c3cad5;
+    border-radius: 4px;
+    background: #fff;
+    font: inherit;
+  }
+
+  .error,
+  .hint {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+}
+
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+
+  img {
+    display: block;
+    width: 150px;
+    height: 100px;
+    margin-bottom: 0.4rem;
+    border-radius: 4px;
+    object-fit: cover;
+  }
+}

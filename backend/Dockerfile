@@ -8,6 +8,8 @@ USER node
 COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci
 COPY --chown=node:node . .
+# Created here so that the photos volume belongs to `node`.
+RUN mkdir -p uploads
 EXPOSE 3001
 # Applies any new migration, then starts in watch mode.
 CMD ["sh", "-c", "npm run db:migrate && exec npm run start:dev"]

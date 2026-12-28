@@ -11,3 +11,4 @@ coverage/
 .angular/
 .vscode/
 *.tsbuildinfo
+backend/uploads/
