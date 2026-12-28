@@ -126,5 +126,12 @@ export const routes: Routes = [
       },
     ],
   },
+  {
+    path: 'admin/users',
+    canActivate: [adminGuard],
+    title: 'Hotel Del Luna | Users and roles',
+    loadComponent: () =>
+      import('./features/admin/users/users-page.component').then((m) => m.UsersPageComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

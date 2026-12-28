@@ -1,5 +1,6 @@
 import { Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ROLE_LABELS } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ButtonComponent, MoonComponent, moonPhase, moonPhaseName } from '../../shared/ui';
 
@@ -42,7 +43,7 @@ const RISE_MS = 1800;
           }
           <div>
             <dt>Account type</dt>
-            <dd>{{ roles[user.role] }}</dd>
+            <dd>{{ roleLabels[user.role] }}</dd>
           </div>
         </dl>
       </section>
@@ -51,11 +52,7 @@ const RISE_MS = 1800;
 })
 export class HomeComponent {
   protected readonly auth = inject(AuthService);
-  protected readonly roles = {
-    client: 'Guest',
-    receptionist: 'Receptionist',
-    admin: 'Administrator',
-  };
+  protected readonly roleLabels = ROLE_LABELS;
 
   private readonly now = new Date();
   private readonly tonight = moonPhase(this.now);

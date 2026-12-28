@@ -18,9 +18,11 @@ export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const allowed = this.reflector.get(AllowedRoles, context.getHandler());
+    const allowed =
+      this.reflector.get(AllowedRoles, context.getHandler()) ??
+      this.reflector.get(AllowedRoles, context.getClass());
     const { user } = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    if (!allowed?.includes(user.role)) {
+    if (!user || !allowed?.includes(user.role)) {
       throw new ForbiddenException('You are not allowed to do this.');
     }
     return true;

@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
+import type { Role } from '../models/auth.model';
 import { AuthService } from '../services/auth.service';
 
 export const authGuard: CanActivateFn = () => {
@@ -31,14 +32,19 @@ export const guestGuard: CanActivateFn = () => {
   );
 };
 
-/** Hides the administration pages; the server checks the role again on every request. */
-export const adminGuard: CanActivateFn = () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
+/** Allows only the given roles; the server checks the role again on every request. */
+export function roleGuard(...roles: Role[]): CanActivateFn {
+  return () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
 
-  const decide = () => {
-    if (!auth.isAuthenticated()) return router.createUrlTree(['/login']);
-    return auth.user()?.role === 'admin' ? true : router.createUrlTree(['/']);
+    const decide = () => {
+      if (!auth.isAuthenticated()) return router.createUrlTree(['/login']);
+      return roles.includes(auth.user()!.role) ? true : router.createUrlTree(['/']);
+    };
+    return auth.loaded() ? decide() : auth.me().pipe(map(decide));
   };
-  return auth.loaded() ? decide() : auth.me().pipe(map(decide));
-};
+}
+
+export const adminGuard = roleGuard('admin');
+export const receptionGuard = roleGuard('receptionist', 'admin');
