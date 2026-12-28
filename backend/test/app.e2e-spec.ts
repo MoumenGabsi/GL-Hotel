@@ -3,14 +3,25 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { PrismaService } from './../src/common/prisma/prisma.service.js';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeEach(async () => {
+    process.env['JWT_SECRET'] = process.env['JWT_SECRET'] ?? 'test-secret';
+    process.env['DATABASE_URL'] =
+      process.env['DATABASE_URL'] ?? 'postgresql://user:pass@localhost:5432/hotel?schema=public';
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useValue({
+        $connect: async () => undefined,
+        $disconnect: async () => undefined,
+      })
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
