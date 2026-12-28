@@ -3,41 +3,43 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AuthCardComponent } from '../shared/auth-card.component';
+import { ButtonComponent, FieldComponent, NoticeComponent, fieldError } from '../../../shared/ui';
 
 @Component({
   selector: 'app-forgot-password',
-  imports: [ReactiveFormsModule, RouterLink, AuthCardComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    AuthCardComponent,
+    ButtonComponent,
+    FieldComponent,
+    NoticeComponent,
+  ],
   styleUrl: '../shared/auth-form.scss',
   template: `
-    <app-auth-card heading="Forgot Password" subheading="Enter your email to get a reset link">
+    <app-auth-card
+      heading="Forgot your password?"
+      subheading="Enter your email to get a reset link"
+    >
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <div class="cl-form-group">
-          <input
-            type="email"
-            class="cl-form-control"
-            formControlName="email"
-            autocomplete="email"
-            placeholder="Email"
-            aria-label="Email"
-          />
-        </div>
-        @if (form.controls.email.touched && form.controls.email.invalid) {
-          <p class="field-error">Enter a valid email address.</p>
-        }
+        <app-field
+          label="Email"
+          controlId="email"
+          [error]="fieldError(form.controls.email, 'Enter a valid email address.')"
+        >
+          <input id="email" type="email" formControlName="email" autocomplete="email" />
+        </app-field>
 
         @if (message()) {
-          <p class="form-success" role="status">{{ message() }}</p>
+          <app-notice tone="success">{{ message() }}</app-notice>
         }
-
         @if (errorMessage()) {
-          <p class="form-error" role="alert">{{ errorMessage() }}</p>
+          <app-notice>{{ errorMessage() }}</app-notice>
         }
 
-        <div class="cl-form-group">
-          <button type="submit" class="cl-form-control cl-btn" [disabled]="loading()">
-            {{ loading() ? 'Sending...' : 'Send link' }}
-          </button>
-        </div>
+        <button appButton variant="primary" [block]="true" type="submit" [disabled]="loading()">
+          {{ loading() ? 'Sending...' : 'Send reset link' }}
+        </button>
       </form>
       <p class="card-link"><a routerLink="/login">Back to sign in</a></p>
     </app-auth-card>
@@ -47,6 +49,7 @@ export class ForgotPasswordComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
 
+  protected readonly fieldError = fieldError;
   readonly loading = signal(false);
   readonly message = signal('');
   readonly errorMessage = signal('');

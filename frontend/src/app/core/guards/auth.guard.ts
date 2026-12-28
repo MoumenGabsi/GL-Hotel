@@ -30,3 +30,15 @@ export const guestGuard: CanActivateFn = () => {
     catchError(() => of(true)),
   );
 };
+
+/** Hides the administration pages; the server checks the role again on every request. */
+export const adminGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  const decide = () => {
+    if (!auth.isAuthenticated()) return router.createUrlTree(['/login']);
+    return auth.user()?.role === 'admin' ? true : router.createUrlTree(['/']);
+  };
+  return auth.loaded() ? decide() : auth.me().pipe(map(decide));
+};

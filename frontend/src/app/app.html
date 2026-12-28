@@ -1,19 +1,26 @@
 @if (showHeader()) {
-  <header class="topbar">
-    <a class="brand" routerLink="/">G-Hotel</a>
-    <nav class="nav">
+  <header class="topbar tone-night">
+    <a class="brand" routerLink="/">
+      <img src="/images/hotel-del-luna.svg" alt="Hotel Del Luna" width="112" height="56" />
+    </a>
+    <nav class="nav" aria-label="Main">
       @if (auth.user(); as user) {
-        <span class="user">{{ user.nom }} ({{ user.role }})</span>
-        <a routerLink="/profile">Profile</a>
-        <button type="button" class="logout" (click)="logout()">Log out</button>
+        @if (user.role === 'admin') {
+          <a class="link" routerLink="/admin/rooms" routerLinkActive="current">Rooms</a>
+        }
+        <a class="link" routerLink="/profile" routerLinkActive="current">Profile</a>
+        <span class="user">{{ user.nom }}</span>
+        <button appButton type="button" class="logout" [small]="true" (click)="logout()">
+          Log out
+        </button>
       } @else {
-        <a routerLink="/login">Sign in</a>
-        <a routerLink="/register">Sign up</a>
+        <a class="link" routerLink="/login">Sign in</a>
+        <a class="link" routerLink="/register">Sign up</a>
       }
     </nav>
   </header>
 }
 
-<main [class.main]="showHeader()">
+<main>
   <router-outlet />
 </main>

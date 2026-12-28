@@ -1,8 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -41,9 +38,9 @@ describe('Profile page', () => {
     }
   };
   const submit = (page: HTMLElement, formIndex = 0) =>
-    page.querySelectorAll('form')[formIndex].dispatchEvent(
-      new Event('submit', { cancelable: true }),
-    );
+    page
+      .querySelectorAll('form')
+      [formIndex].dispatchEvent(new Event('submit', { cancelable: true }));
 
   it('saves the details without sending an id and shows a confirmation', async () => {
     const { fixture, page, http, auth } = await open();
@@ -66,9 +63,7 @@ describe('Profile page', () => {
       message: 'Your profile has been updated.',
     });
     await fixture.whenStable();
-    expect(page.querySelector('.form-success')?.textContent).toBe(
-      'Your profile has been updated.',
-    );
+    expect(page.querySelector('[role=status]')?.textContent).toBe('Your profile has been updated.');
     expect(auth.user()?.nom).toBe('Jean Modifié');
     http.verify();
   });
@@ -77,10 +72,12 @@ describe('Profile page', () => {
     const { fixture, page, http } = await open();
     fill(page, { email: 'autre@g-hotel.test' });
     submit(page);
-    http.expectOne('/api/profile').flush(
-      { message: 'An account with this email already exists.' },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne('/api/profile')
+      .flush(
+        { message: 'An account with this email already exists.' },
+        { status: 409, statusText: 'Conflict' },
+      );
     await fixture.whenStable();
     expect(page.querySelector('[role=alert]')?.textContent).toBe(
       'An account with this email already exists.',
@@ -93,7 +90,7 @@ describe('Profile page', () => {
     fill(page, { email: 'pas-un-email' });
     submit(page);
     http.expectNone('/api/profile');
-    expect(page.querySelector('.field-error')?.textContent).toContain('valid email');
+    expect(page.querySelector('.field .error')?.textContent).toContain('valid email');
     http.verify();
   });
 
@@ -106,7 +103,7 @@ describe('Profile page', () => {
     });
     submit(page, 1);
     http.expectNone('/api/profile/password');
-    expect(page.querySelector('.field-error')?.textContent).toContain('do not match');
+    expect(page.querySelector('.field .error')?.textContent).toContain('do not match');
 
     fill(page, { confirmationMotDePasse: 'nouveau-mdp-456' });
     submit(page, 1);
@@ -118,7 +115,7 @@ describe('Profile page', () => {
     });
     call.flush({ message: 'Your password has been changed.' });
     await fixture.whenStable();
-    expect(page.querySelector('.form-success')?.textContent).toBe(
+    expect(page.querySelector('[role=status]')?.textContent).toBe(
       'Your password has been changed.',
     );
     http.verify();
@@ -132,14 +129,14 @@ describe('Profile page', () => {
       confirmationMotDePasse: 'nouveau-mdp-456',
     });
     submit(page, 1);
-    http.expectOne('/api/profile/password').flush(
-      { message: 'Incorrect current password.' },
-      { status: 400, statusText: 'Bad Request' },
-    );
+    http
+      .expectOne('/api/profile/password')
+      .flush(
+        { message: 'Incorrect current password.' },
+        { status: 400, statusText: 'Bad Request' },
+      );
     await fixture.whenStable();
-    expect(page.querySelector('[role=alert]')?.textContent).toBe(
-      'Incorrect current password.',
-    );
+    expect(page.querySelector('[role=alert]')?.textContent).toBe('Incorrect current password.');
     http.verify();
   });
 });

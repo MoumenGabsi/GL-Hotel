@@ -37,6 +37,7 @@ services:
       PORT: 3001
       DB_HOST: postgres
       DB_PORT: 5432
+      UPLOADS_DIR: /app/uploads
       # File change events do not cross from Windows into the container.
       TSC_WATCHFILE: DynamicPriorityPolling
       TSC_WATCHDIRECTORY: RecursiveDirectoryUsingDynamicPriorityPolling
@@ -44,6 +45,7 @@ services:
       - '127.0.0.1:3001:3001'
     volumes:
       - ./src:/app/src
+      - room_photos:/app/uploads
 
   frontend:
     build: ../frontend
@@ -59,3 +61,4 @@ services:
 
 volumes:
   postgres_data:
+  room_photos:

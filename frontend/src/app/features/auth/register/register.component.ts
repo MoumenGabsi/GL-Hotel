@@ -3,85 +3,81 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AuthCardComponent } from '../shared/auth-card.component';
-import { PasswordToggleComponent } from '../shared/password-toggle.component';
+import {
+  ButtonComponent,
+  FieldComponent,
+  NoticeComponent,
+  PasswordToggleComponent,
+  fieldError,
+} from '../../../shared/ui';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, AuthCardComponent, PasswordToggleComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    AuthCardComponent,
+    ButtonComponent,
+    FieldComponent,
+    NoticeComponent,
+    PasswordToggleComponent,
+  ],
   styleUrl: '../shared/auth-form.scss',
   template: `
-    <app-auth-card heading="Create Account" subheading="Book your next stay">
+    <app-auth-card heading="Create your account" subheading="Book your next stay">
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <div class="cl-form-group">
-          <input
-            type="text"
-            class="cl-form-control"
-            formControlName="nom"
-            autocomplete="name"
-            placeholder="Name"
-            aria-label="Name"
-          />
-        </div>
-        @if (form.controls.nom.touched && form.controls.nom.invalid) {
-          <p class="field-error">Name is required.</p>
-        }
+        <app-field
+          label="Name"
+          controlId="name"
+          [error]="fieldError(form.controls.nom, 'Name is required.')"
+        >
+          <input id="name" type="text" formControlName="nom" autocomplete="name" />
+        </app-field>
 
-        <div class="cl-form-group">
-          <input
-            type="email"
-            class="cl-form-control"
-            formControlName="email"
-            autocomplete="email"
-            placeholder="Email"
-            aria-label="Email"
-          />
-        </div>
-        @if (form.controls.email.touched && form.controls.email.invalid) {
-          <p class="field-error">Enter a valid email address.</p>
-        }
+        <app-field
+          label="Email"
+          controlId="email"
+          [error]="fieldError(form.controls.email, 'Enter a valid email address.')"
+        >
+          <input id="email" type="email" formControlName="email" autocomplete="email" />
+        </app-field>
 
-        <div class="cl-form-group">
-          <input
-            type="tel"
-            class="cl-form-control"
-            formControlName="telephone"
-            autocomplete="tel"
-            placeholder="Phone"
-            aria-label="Phone"
-          />
-        </div>
-        @if (form.controls.telephone.touched && form.controls.telephone.invalid) {
-          <p class="field-error">Phone number is required.</p>
-        }
+        <app-field
+          label="Phone"
+          controlId="phone"
+          [error]="fieldError(form.controls.telephone, 'Phone number is required.')"
+        >
+          <input id="phone" type="tel" formControlName="telephone" autocomplete="tel" />
+        </app-field>
 
-        <div class="cl-form-group">
+        <app-field
+          label="Password"
+          controlId="password"
+          hint="At least 8 characters"
+          [error]="
+            fieldError(form.controls.motDePasse, {
+              required: 'Password is required.',
+              minlength: 'Password must be at least 8 characters.',
+            })
+          "
+        >
           <input
             #password
+            id="password"
             type="password"
-            class="cl-form-control with-toggle"
             formControlName="motDePasse"
             autocomplete="new-password"
-            placeholder="Password"
-            aria-label="Password"
           />
           <app-password-toggle [field]="password" />
-        </div>
-        @if (form.controls.motDePasse.touched && form.controls.motDePasse.hasError('required')) {
-          <p class="field-error">Password is required.</p>
-        }
-        @if (form.controls.motDePasse.touched && form.controls.motDePasse.hasError('minlength')) {
-          <p class="field-error">Password must be at least 8 characters.</p>
-        }
+        </app-field>
 
         @if (errorMessage()) {
-          <p class="form-error" role="alert">{{ errorMessage() }}</p>
+          <app-notice>{{ errorMessage() }}</app-notice>
         }
 
-        <div class="cl-form-group">
-          <button type="submit" class="cl-form-control cl-btn" [disabled]="loading()">
-            {{ loading() ? 'Creating...' : 'Create account' }}
-          </button>
-        </div>
+        <button appButton variant="primary" [block]="true" type="submit" [disabled]="loading()">
+          {{ loading() ? 'Creating account...' : 'Create account' }}
+        </button>
       </form>
       <p class="card-link">Already have an account? <a routerLink="/login">Sign in</a></p>
     </app-auth-card>
@@ -92,6 +88,7 @@ export class RegisterComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  protected readonly fieldError = fieldError;
   readonly loading = signal(false);
   readonly errorMessage = signal('');
 

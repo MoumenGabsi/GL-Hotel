@@ -1,60 +1,23 @@
-@use '../auth/shared/theme' as *;
-
 :host {
   display: block;
-  max-width: 620px;
-  margin: 2rem auto;
-  padding: 2rem;
-  background: rgba(8, 12, 26, 0.92);
-  border: 1px solid $gold-border;
-  border-radius: 18px;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
-  color: $cream;
-  font-family: 'Lato', Arial, sans-serif;
+  width: 100%;
+  max-width: calc(var(--page-width) + 2 * var(--page-gutter));
+  margin: 0 auto;
+  padding: 2.5rem var(--page-gutter) 4rem;
 }
 
-h1 {
-  margin: 0;
-  font-family: $display-font;
-  font-size: 32px;
-  font-weight: 500;
-  line-height: 1.4;
-
-  &::after {
-    content: '';
-    display: block;
-    width: 48px;
-    height: 1px;
-    margin-top: 12px;
-    background: $gold;
-  }
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  align-items: start;
+  gap: 1.25rem;
 }
 
-.subtitle {
-  margin: 6px 0 0;
-  color: rgba($cream, 0.65);
-  font-size: 13px;
+form {
+  display: grid;
+  gap: 1.125rem;
 }
 
-h2 {
-  margin: 1.75rem 0 1rem;
-  color: $gold;
-  font-family: $display-font;
-  font-size: 22px;
-  font-weight: 500;
-}
-
-label {
-  display: block;
-  margin-bottom: 6px;
-  color: rgba($cream, 0.75);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-}
-
-@media (max-width: 575px) {
-  :host {
-    margin: 1rem;
-    padding: 1.5rem;
-  }
+button {
+  justify-self: start;
 }

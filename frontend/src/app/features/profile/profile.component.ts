@@ -1,30 +1,41 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import {
-  FormBuilder,
-  ReactiveFormsModule,
-  type ValidatorFn,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, type ValidatorFn, Validators } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
-import { PasswordToggleComponent } from '../auth/shared/password-toggle.component';
+import {
+  ButtonComponent,
+  FieldComponent,
+  NoticeComponent,
+  PageHeaderComponent,
+  PanelComponent,
+  PasswordToggleComponent,
+  fieldError,
+} from '../../shared/ui';
 
 const matchingPasswords: ValidatorFn = (control) =>
-  control.get('nouveauMotDePasse')?.value ===
-  control.get('confirmationMotDePasse')?.value
+  control.get('nouveauMotDePasse')?.value === control.get('confirmationMotDePasse')?.value
     ? null
     : { passwordMismatch: true };
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, PasswordToggleComponent],
-  styleUrls: ['../auth/shared/auth-form.scss', './profile.component.scss'],
+  imports: [
+    ReactiveFormsModule,
+    ButtonComponent,
+    FieldComponent,
+    NoticeComponent,
+    PageHeaderComponent,
+    PanelComponent,
+    PasswordToggleComponent,
+  ],
+  styleUrl: './profile.component.scss',
   templateUrl: './profile.component.html',
 })
 export class ProfileComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
 
+  protected readonly fieldError = fieldError;
   readonly savingProfile = signal(false);
   readonly profileMessage = signal('');
   readonly profileError = signal('');
@@ -103,9 +114,7 @@ export class ProfileComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.savingPassword.set(false);
-        this.passwordError.set(
-          err?.error?.message ?? 'Could not change your password.',
-        );
+        this.passwordError.set(err?.error?.message ?? 'Could not change your password.');
       },
     });
   }

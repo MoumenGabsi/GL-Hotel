@@ -1,0 +1,63 @@
+// Colours, type and spacing of the whole app. Components only read these variables,
+// so they work on the light pages and, inside `.tone-night`, on midnight backgrounds.
+
+:root {
+  // Hotel Del Luna: midnight and brass from the logo, red and green marble from the lobby.
+  --night: #101b3b;
+  --night-raised: #1a2850;
+  --brass: #b8955a;
+  --moonlight: #e8ecf3;
+
+  --page: var(--moonlight);
+  --surface: #fff;
+  --surface-hover: #f3f6fa;
+  --text: #16203d;
+  --text-muted: #525d7a;
+  --line: #cdd5e2;
+  --control-line: #7f8aa5;
+  --link: #6f5322;
+  --focus: #2f55b8;
+  --action: var(--night);
+  --action-hover: #22346a;
+  --on-action: #fff;
+  --danger: #9c2f24;
+  --danger-soft: #f8e6e3;
+  --success: #1f5c46;
+  --success-soft: #e0efe8;
+
+  --font-display: 'Display Digits', 'Marcellus', 'Palatino Linotype', Georgia, serif;
+  --font-body: 'Lato', 'Segoe UI', Arial, sans-serif;
+  --text-sm: 0.875rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2.125rem;
+  --text-3xl: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);
+
+  --radius: 6px;
+  --radius-panel: 10px;
+  --page-width: 1120px;
+  --page-gutter: clamp(1rem, 4vw, 2.5rem);
+}
+
+.tone-night {
+  --page: var(--night);
+  --surface: var(--night-raised);
+  --surface-hover: #24356a;
+  --text: #edf0f7;
+  --text-muted: #b3bdd6;
+  --line: #34446f;
+  --control-line: #7887b0;
+  --link: #dcbd85;
+  --focus: #dcbd85;
+  --action: var(--brass);
+  --action-hover: #cdac73;
+  --on-action: #0d1630;
+  --danger: #ffb4a6;
+  --danger-soft: #45212d;
+  --success: #a9dcc1;
+  --success-soft: #173c3f;
+
+  background: var(--page);
+  color: var(--text);
+  color-scheme: dark;
+}

@@ -61,6 +61,6 @@ describe('LoginComponent', () => {
     submit().flush({}, { status: 401, statusText: 'Unauthorized' });
     fixture.detectChanges();
     expect(page.querySelector('[role=alert]')?.textContent).toContain('Incorrect email');
-    expect(page.querySelector<HTMLButtonElement>('.cl-btn')!.disabled).toBe(false);
+    expect(page.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(false);
   });
 });

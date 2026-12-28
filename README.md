@@ -84,6 +84,28 @@ Backend: http://localhost:3001/api
 - No e-mail is sent yet: in development, the reset link is printed in the backend logs.
 - To protect a route, import `AuthModule`, add `@UseGuards(AuthGuard)` and read `req.user`.
   In Angular, use `canActivate: [authGuard]`.
+- To keep a route for some roles, add `@RequireRole(UserRole.Admin)` instead. In Angular, use `adminGuard`.
+
+## Rooms
+
+Any logged-in user can read; only an administrator can write. The pages are under `/admin/rooms`.
+
+| Request | Body |
+| --- | --- |
+| `GET /api/rooms`, `GET /api/rooms/:id`, `GET /api/room-types` | |
+| `POST /api/rooms` | `number`, `typeId`, `capacity`, `pricePerNightMillimes`, optional `description` |
+| `PATCH /api/rooms/:id` | any of the same fields |
+| `DELETE /api/rooms/:id` | |
+| `GET /api/rooms/:id/photos/:photoId` | |
+| `POST /api/rooms/:id/photos` | multipart, files in `photos` |
+| `DELETE /api/rooms/:id/photos/:photoId` | |
+
+- A room with a guest checked in, or a confirmed reservation ending today or later, cannot be deleted (409).
+- Photos are JPEG, PNG or WebP (checked on the content), 5 MB each, 10 per room.
+- Photo files are in `UPLOADS_DIR` (`backend/uploads`, or the `room_photos` volume in Docker). Back them
+  up with the database, which only stores their names.
+- The database accepts a reservation for a deleted room: whoever creates reservations must check `deletedAt`,
+  after locking the room.
 
 ## Test
 

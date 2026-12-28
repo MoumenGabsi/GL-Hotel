@@ -3,57 +3,64 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AuthCardComponent } from '../shared/auth-card.component';
-import { PasswordToggleComponent } from '../shared/password-toggle.component';
+import {
+  ButtonComponent,
+  FieldComponent,
+  NoticeComponent,
+  PasswordToggleComponent,
+  fieldError,
+} from '../../../shared/ui';
 
 @Component({
   selector: 'app-reset-password',
-  imports: [ReactiveFormsModule, RouterLink, AuthCardComponent, PasswordToggleComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    AuthCardComponent,
+    ButtonComponent,
+    FieldComponent,
+    NoticeComponent,
+    PasswordToggleComponent,
+  ],
   styleUrl: '../shared/auth-form.scss',
   template: `
-    <app-auth-card heading="Reset Password" subheading="Choose a new password">
+    <app-auth-card heading="Reset your password" subheading="Choose a new password">
       @if (!token) {
-        <p class="form-error" role="alert">Invalid reset link.</p>
+        <app-notice>This reset link is not valid.</app-notice>
         <p class="card-link"><a routerLink="/forgot-password">Request a new link</a></p>
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-          <div class="cl-form-group">
+          <app-field
+            label="New password"
+            controlId="password"
+            hint="At least 8 characters"
+            [error]="
+              fieldError(form.controls.nouveauMotDePasse, {
+                required: 'Password is required.',
+                minlength: 'Password must be at least 8 characters.',
+              })
+            "
+          >
             <input
               #password
+              id="password"
               type="password"
-              class="cl-form-control with-toggle"
               formControlName="nouveauMotDePasse"
               autocomplete="new-password"
-              placeholder="New password"
-              aria-label="New password"
             />
             <app-password-toggle [field]="password" />
-          </div>
-          @if (
-            form.controls.nouveauMotDePasse.touched &&
-            form.controls.nouveauMotDePasse.hasError('required')
-          ) {
-            <p class="field-error">Password is required.</p>
-          }
-          @if (
-            form.controls.nouveauMotDePasse.touched &&
-            form.controls.nouveauMotDePasse.hasError('minlength')
-          ) {
-            <p class="field-error">Password must be at least 8 characters.</p>
-          }
+          </app-field>
 
           @if (message()) {
-            <p class="form-success" role="status">{{ message() }}</p>
+            <app-notice tone="success">{{ message() }}</app-notice>
           }
-
           @if (errorMessage()) {
-            <p class="form-error" role="alert">{{ errorMessage() }}</p>
+            <app-notice>{{ errorMessage() }}</app-notice>
           }
 
-          <div class="cl-form-group">
-            <button type="submit" class="cl-form-control cl-btn" [disabled]="loading()">
-              {{ loading() ? 'Resetting...' : 'Reset password' }}
-            </button>
-          </div>
+          <button appButton variant="primary" [block]="true" type="submit" [disabled]="loading()">
+            {{ loading() ? 'Resetting...' : 'Reset password' }}
+          </button>
         </form>
         <p class="card-link"><a routerLink="/login">Back to sign in</a></p>
       }
@@ -67,6 +74,7 @@ export class ResetPasswordComponent {
   private readonly router = inject(Router);
 
   readonly token = this.route.snapshot.queryParamMap.get('token') ?? '';
+  protected readonly fieldError = fieldError;
   readonly loading = signal(false);
   readonly message = signal('');
   readonly errorMessage = signal('');
