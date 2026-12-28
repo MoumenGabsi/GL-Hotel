@@ -38,17 +38,33 @@ export class PricingService {
     checkOut: string,
     db: EntityManager = this.dataSource.manager,
   ): Promise<StayPrice> {
+    const room = await db.findOneBy(Room, { id: roomId });
+    if (!room) throw new NotFoundException('Room not found.');
+    const quotes = await this.quoteRooms([room], checkIn, checkOut, db);
+    return quotes.get(roomId)!;
+  }
+
+  /** The same for several rooms already loaded, by room id. */
+  async quoteRooms(
+    rooms: Room[],
+    checkIn: string,
+    checkOut: string,
+    db: EntityManager = this.dataSource.manager,
+  ): Promise<Map<number, StayPrice>> {
     const nights = nightsBetween(checkIn, checkOut);
     if (!nights.length) {
       throw new BadRequestException('Departure must be after arrival.');
     }
-    const room = await db.findOneBy(Room, { id: roomId });
-    if (!room) throw new NotFoundException('Room not found.');
     const promotions = await findPromotions(db, nights[0], nights.at(-1)!);
-    return priceStay(
-      room.pricePerNightMillimes,
-      nights,
-      promotions.filter((promotion) => covers(promotion, room)),
+    return new Map(
+      rooms.map((room) => [
+        room.id,
+        priceStay(
+          room.pricePerNightMillimes,
+          nights,
+          promotions.filter((promotion) => covers(promotion, room)),
+        ),
+      ]),
     );
   }
 

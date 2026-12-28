@@ -25,6 +25,11 @@ const RISE_MS = 1800;
             } @else if (user.role === 'receptionist') {
               <div class="actions">
                 <a appButton variant="primary" routerLink="/reception/rooms">See room status</a>
+                <a appButton routerLink="/rooms">Find a room</a>
+              </div>
+            } @else {
+              <div class="actions">
+                <a appButton variant="primary" routerLink="/rooms">Find a room</a>
               </div>
             }
           </div>

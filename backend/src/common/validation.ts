@@ -5,6 +5,8 @@ import {
   ArrayUnique,
   IsArray,
   IsInt,
+  IsISO8601,
+  Matches,
   Max,
   Min,
   ValidateIf,
@@ -35,3 +37,7 @@ export const IdList = (maxSize: number) =>
     Min(1, { each: true }),
     Max(MAX_INTEGER, { each: true }),
   );
+
+/** A day that exists, as YYYY-MM-DD. */
+export const CalendarDate = () =>
+  applyDecorators(Matches(/^2\d{3}-\d{2}-\d{2}$/), IsISO8601({ strict: true }));

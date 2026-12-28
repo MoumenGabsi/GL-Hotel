@@ -1,0 +1,92 @@
+:host {
+  display: block;
+  width: 100%;
+  max-width: calc(var(--page-width) + 2 * var(--page-gutter));
+  margin: 0 auto;
+  padding: 2.5rem var(--page-gutter) 4rem;
+}
+
+form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 8rem auto;
+  align-items: start;
+  gap: 1.25rem;
+
+  button {
+    // Level with the inputs, below the height of their labels.
+    margin-top: 1.6875rem;
+  }
+
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    button {
+      margin-top: 0;
+    }
+  }
+}
+
+app-notice,
+app-empty-state,
+app-loading {
+  margin-top: 1.25rem;
+}
+
+.summary {
+  margin: 2.25rem 0 1rem;
+}
+
+.rooms {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr) auto;
+    gap: 1.5rem;
+    padding: 1rem;
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+  }
+
+  app-photo {
+    width: 100%;
+  }
+
+  @media (max-width: 760px) {
+    li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+  }
+}
+
+.about {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+}
+
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.total {
+  align-self: end;
+  text-align: right;
+
+  app-price {
+    font-size: var(--text-xl);
+  }
+}

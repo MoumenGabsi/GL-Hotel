@@ -19,12 +19,10 @@ import {
   RoomPhoto,
   RoomType,
 } from '../../database/entities/index.js';
-import {
-  type CurrentOffer,
-  PricingService,
-} from '../pricing/pricing.service.js';
+import { PricingService } from '../pricing/pricing.service.js';
 import type { CreateRoomDto, UpdateRoomDto } from './dto/room.dto.js';
 import { PhotoStorage } from './photo-storage.service.js';
+import { toRoomView } from './room-view.js';
 
 export const MAX_PHOTOS_PER_ROOM = 10;
 
@@ -57,7 +55,10 @@ export class RoomsService {
     const offerFor = await this.pricing.currentOffers();
     return rooms
       .sort((a, b) => compare(a.number, b.number))
-      .map((room) => toRoomView(room, offerFor(room)));
+      .map((room) => ({
+        ...toRoomView(room),
+        currentOffer: offerFor(room),
+      }));
   }
 
   findTypes(): Promise<RoomType[]> {
@@ -71,7 +72,7 @@ export class RoomsService {
     });
     if (!room) throw roomNotFound();
     const offerFor = await this.pricing.currentOffers();
-    return toRoomView(room, offerFor(room));
+    return { ...toRoomView(room), currentOffer: offerFor(room) };
   }
 
   async create(dto: CreateRoomDto) {
@@ -214,23 +215,4 @@ async function explainRefusal<T>(write: () => Promise<T>): Promise<T> {
     }
     throw error;
   }
-}
-
-/** What the API returns. */
-function toRoomView(room: Room, currentOffer: CurrentOffer | null) {
-  return {
-    id: room.id,
-    number: room.number,
-    type: room.type,
-    capacity: room.capacity,
-    description: room.description,
-    pricePerNightMillimes: room.pricePerNightMillimes,
-    currentOffer,
-    amenities: [...room.amenities]
-      .sort((a, b) => compare(a.name, b.name))
-      .map(({ id, name }) => ({ id, name })),
-    photos: [...room.photos]
-      .sort((a, b) => a.position - b.position)
-      .map(({ id }) => ({ id, url: `/api/rooms/${room.id}/photos/${id}` })),
-  };
 }

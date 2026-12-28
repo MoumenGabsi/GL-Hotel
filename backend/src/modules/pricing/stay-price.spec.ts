@@ -119,6 +119,7 @@ describe('priceStay with promotions', () => {
       null,
     ]);
     expect(stay.totalMillimes).toBe(440_000);
+    expect(stay.usualTotalMillimes).toBe(500_000);
   });
 
   it('can change promotion in the middle of a stay', () => {

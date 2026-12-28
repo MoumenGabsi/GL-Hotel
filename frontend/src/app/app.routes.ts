@@ -10,6 +10,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
   },
   {
+    path: 'rooms',
+    title: 'Hotel Del Luna | Find a room',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/room-search/room-search.component').then((m) => m.RoomSearchComponent),
+  },
+  {
     path: 'profile',
     title: 'Hotel Del Luna | Profile',
     canActivate: [authGuard],

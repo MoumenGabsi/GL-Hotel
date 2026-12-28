@@ -1,0 +1,71 @@
+<app-page-header
+  heading="Find a room"
+  summary="Choose your dates to see the rooms still available"
+/>
+
+<app-panel>
+  <form [formGroup]="form" (ngSubmit)="search()" novalidate>
+    <app-field
+      label="Arrival"
+      controlId="check-in"
+      [error]="
+        fieldError(form.controls.checkIn, {
+          required: 'Arrival is required.',
+          past: 'Arrival cannot be in the past.',
+        })
+      "
+    >
+      <input id="check-in" type="date" formControlName="checkIn" [min]="today" />
+    </app-field>
+    <app-field label="Departure" controlId="check-out" [error]="departureError()">
+      <input id="check-out" type="date" formControlName="checkOut" [min]="earliestDeparture()" />
+    </app-field>
+    <app-field
+      label="Guests"
+      controlId="guests"
+      [error]="fieldError(form.controls.guests, 'Enter a whole number from 1 to 100.')"
+    >
+      <input id="guests" type="number" formControlName="guests" min="1" max="100" step="1" />
+    </app-field>
+    <button appButton variant="primary" type="submit">Search</button>
+  </form>
+</app-panel>
+
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+}
+
+@if (searching()) {
+  <app-loading label="Searching rooms..." />
+} @else if (result(); as found) {
+  @if (found.rooms.length) {
+    <h2 class="summary" role="status">{{ summary() }}</h2>
+    <ul class="rooms">
+      @for (room of found.rooms; track room.id) {
+        <li>
+          <app-photo [src]="room.photos[0]?.url" [alt]="'Room ' + room.number" />
+          <div class="about">
+            <h3>{{ room.type.name }}, room {{ room.number }}</h3>
+            <p class="muted">{{ guests(room) }}</p>
+            @if (room.description) {
+              <p class="description">{{ room.description }}</p>
+            }
+            @if (room.amenities.length) {
+              <p>{{ amenities(room) }}</p>
+            }
+          </div>
+          <div class="total">
+            <app-price [usual]="room.stay.usualTotalMillimes" [offer]="offer(room)" />
+            <p class="muted">for {{ nights() }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <app-empty-state
+      role="status"
+      heading="No room is available for this stay."
+      message="Try other dates, a shorter stay or fewer guests."
+    />
+  }
+}
