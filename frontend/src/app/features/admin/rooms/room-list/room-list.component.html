@@ -1,0 +1,79 @@
+<app-page-header heading="Rooms" [summary]="summary()">
+  <a appButton variant="primary" routerLink="/admin/rooms/new"
+    ><app-icon name="plus" />Add a room</a
+  >
+</app-page-header>
+
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+} @else if (rooms(); as list) {
+  @if (list.length) {
+    <app-table>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Photo</th>
+            <th scope="col">Room</th>
+            <th scope="col">Type</th>
+            <th scope="col" class="numeric">Guests</th>
+            <th scope="col">Description</th>
+            <th scope="col" class="numeric">Price per night</th>
+            <th scope="col" class="numeric">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (room of list; track room.id) {
+            <tr>
+              <td><app-photo [src]="room.photos[0]?.url" [alt]="'Room ' + room.number" /></td>
+              <td class="number">{{ room.number }}</td>
+              <td data-label="Type">{{ room.type.name }}</td>
+              <td data-label="Guests" class="numeric">{{ room.capacity }}</td>
+              <td class="description" [title]="room.description">{{ room.description }}</td>
+              <td data-label="Price per night" class="numeric">{{ price(room) }} TND</td>
+              <td class="actions">
+                <a
+                  appButton
+                  [small]="true"
+                  [routerLink]="['/admin/rooms', room.id, 'edit']"
+                  [attr.aria-label]="'Edit room ' + room.number"
+                  ><app-icon name="edit" />Edit</a
+                >
+                <button
+                  appButton
+                  type="button"
+                  variant="danger"
+                  [small]="true"
+                  [attr.aria-label]="'Delete room ' + room.number"
+                  (click)="askToDelete(room)"
+                >
+                  <app-icon name="trash" />Delete
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-table>
+  } @else {
+    <app-empty-state
+      heading="There are no rooms yet."
+      message="Add the first one with its type, price and photos."
+    >
+      <a appButton routerLink="/admin/rooms/new">Add a room</a>
+    </app-empty-state>
+  }
+} @else {
+  <app-loading label="Loading rooms..." />
+}
+
+@if (toDelete(); as room) {
+  <app-confirm-dialog
+    [heading]="'Delete room ' + room.number + '?'"
+    message="It will no longer be available. Past reservations are kept."
+    confirmLabel="Delete room"
+    [busy]="deleting()"
+    [error]="deleteError()"
+    (confirmed)="deleteRoom(room)"
+    (cancelled)="toDelete.set(null)"
+  />
+}

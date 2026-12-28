@@ -1,0 +1,95 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.hero {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  // Hides the hairline that fractional zoom levels leave under the header.
+  margin-top: -1px;
+  padding: 2rem var(--page-gutter) 4rem;
+}
+
+.inner,
+.account {
+  width: 100%;
+  max-width: var(--page-width);
+  margin: 0 auto;
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3rem;
+}
+
+h1 {
+  font-size: var(--text-3xl);
+  overflow-wrap: anywhere;
+}
+
+.moon-name {
+  margin-top: 1rem;
+  color: var(--text-muted);
+  font-size: var(--text-lg);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+app-moon {
+  width: min(38vw, 52vh, 26rem);
+  filter: drop-shadow(0 0 3.5rem rgb(241 230 205 / 0.22));
+}
+
+.account {
+  // The gutter is outside the page width, as in the hero.
+  box-sizing: content-box;
+  width: auto;
+  padding: 2.5rem var(--page-gutter) 3rem;
+
+  @media (min-width: 1200px) {
+    width: 100%;
+  }
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3.5rem;
+  margin: 1.25rem 0 0;
+}
+
+dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+dd {
+  margin: 0.125rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .hero {
+    padding-bottom: 3rem;
+  }
+
+  .inner {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+
+  app-moon {
+    order: -1;
+    width: min(60vw, 15rem);
+  }
+}

@@ -1,0 +1,28 @@
+export interface RoomType {
+  id: number;
+  name: string;
+}
+
+export interface RoomPhoto {
+  id: number;
+  url: string;
+}
+
+export interface Room {
+  id: number;
+  number: string;
+  type: RoomType;
+  capacity: number;
+  description: string;
+  /** 1 TND = 1000 millimes. */
+  pricePerNightMillimes: number;
+  photos: RoomPhoto[];
+}
+
+export interface RoomPayload {
+  number: string;
+  typeId: number;
+  capacity: number;
+  description: string;
+  pricePerNightMillimes: number;
+}

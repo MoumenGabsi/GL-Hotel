@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard, guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -44,6 +44,36 @@ export const routes: Routes = [
       import('./features/auth/reset-password/reset-password.component').then(
         (m) => m.ResetPasswordComponent,
       ),
+  },
+  {
+    path: 'admin/rooms',
+    canActivate: [adminGuard],
+    children: [
+      {
+        path: '',
+        title: 'Hotel Del Luna | Rooms',
+        loadComponent: () =>
+          import('./features/admin/rooms/room-list/room-list.component').then(
+            (m) => m.RoomListComponent,
+          ),
+      },
+      {
+        path: 'new',
+        title: 'Hotel Del Luna | Add a room',
+        loadComponent: () =>
+          import('./features/admin/rooms/room-form/room-form.component').then(
+            (m) => m.RoomFormComponent,
+          ),
+      },
+      {
+        path: ':id/edit',
+        title: 'Hotel Del Luna | Edit room',
+        loadComponent: () =>
+          import('./features/admin/rooms/room-form/room-form.component').then(
+            (m) => m.RoomFormComponent,
+          ),
+      },
+    ],
   },
   { path: '**', redirectTo: '' },
 ];

@@ -1,0 +1,103 @@
+app-table {
+  display: block;
+  overflow-x: auto;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 0.875rem 1rem;
+    text-align: left;
+    vertical-align: middle;
+
+    &:first-child {
+      padding-left: 1.25rem;
+    }
+
+    &:last-child {
+      padding-right: 1.25rem;
+    }
+  }
+
+  th {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-top: 1px solid var(--line);
+
+    &:hover {
+      background: var(--surface-hover);
+    }
+  }
+
+  .numeric {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  td.actions {
+    text-align: right;
+    white-space: nowrap;
+
+    > * + * {
+      margin-left: 0.5rem;
+    }
+  }
+
+  @media (max-width: 760px) {
+    table,
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tbody tr {
+      padding: 1.25rem;
+    }
+
+    tbody tr:first-child {
+      border-top: 0;
+    }
+
+    td,
+    td:first-child,
+    td:last-child {
+      padding: 0.25rem 0;
+      text-align: left;
+    }
+
+    td[data-label] {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+
+      &::before {
+        content: attr(data-label);
+        color: var(--text-muted);
+      }
+    }
+
+    td.actions {
+      padding-top: 0.75rem;
+    }
+  }
+}

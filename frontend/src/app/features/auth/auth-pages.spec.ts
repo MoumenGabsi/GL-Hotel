@@ -46,7 +46,7 @@ describe('Auth pages', () => {
     );
     call.flush({ message: 'Link created.' });
     await fixture.whenStable();
-    expect(page.querySelector('.form-success')?.textContent).toBe('Link created.');
+    expect(page.querySelector('[role=status]')?.textContent).toBe('Link created.');
     expect(button(page).disabled).toBe(false);
   });
 

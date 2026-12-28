@@ -4,12 +4,24 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AuthCardComponent } from '../shared/auth-card.component';
-import { PasswordToggleComponent } from '../shared/password-toggle.component';
+import {
+  ButtonComponent,
+  FieldComponent,
+  NoticeComponent,
+  PasswordToggleComponent,
+} from '../../../shared/ui';
 
-/** Look: the Colorlib "login-form-20" template with the midnight and gold theme. */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, AuthCardComponent, PasswordToggleComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    AuthCardComponent,
+    ButtonComponent,
+    FieldComponent,
+    NoticeComponent,
+    PasswordToggleComponent,
+  ],
   styleUrl: '../shared/auth-form.scss',
   templateUrl: './login.component.html',
 })

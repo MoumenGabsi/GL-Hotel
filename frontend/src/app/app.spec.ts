@@ -29,7 +29,7 @@ describe('App', () => {
   it('sends a visitor to the login page, shown without the header', async () => {
     const { router, page } = await open('/', false);
     expect(router.url).toBe('/login');
-    expect(page.querySelector('h3')?.textContent).toContain('Welcome Back');
+    expect(page.querySelector('h1')?.textContent).toContain('Welcome back');
     expect(page.querySelector('.topbar')).toBeNull();
   });
 

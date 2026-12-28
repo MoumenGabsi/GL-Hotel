@@ -1,0 +1,122 @@
+<app-page-header
+  [heading]="room() ? 'Edit room ' + room()!.number : loading() ? 'Edit room' : 'Add a room'"
+  backLink="/admin/rooms"
+  backLabel="Rooms"
+/>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-panel heading="Details">
+    <div class="fields">
+      <app-field
+        label="Room number"
+        controlId="number"
+        [error]="fieldError(form.controls.number, 'Number is required.')"
+      >
+        <input id="number" type="text" formControlName="number" maxlength="20" />
+      </app-field>
+
+      <app-field
+        label="Type"
+        controlId="type"
+        [error]="fieldError(form.controls.typeId, 'Type is required.')"
+      >
+        <select id="type" formControlName="typeId">
+          <option [ngValue]="null" disabled>Choose a type</option>
+          @for (type of types(); track type.id) {
+            <option [ngValue]="type.id">{{ type.name }}</option>
+          }
+        </select>
+      </app-field>
+
+      <app-field
+        label="Guests"
+        controlId="capacity"
+        [error]="fieldError(form.controls.capacity, 'Guests must be a whole number from 1 to 100.')"
+      >
+        <input id="capacity" type="number" formControlName="capacity" min="1" max="100" step="1" />
+      </app-field>
+
+      <app-field
+        label="Price per night (TND)"
+        controlId="price"
+        [error]="fieldError(form.controls.price, 'Enter a valid price above 0.')"
+      >
+        <input id="price" type="number" formControlName="price" min="0.001" step="0.001" />
+      </app-field>
+
+      <app-field class="wide" label="Description" controlId="description">
+        <textarea
+          id="description"
+          formControlName="description"
+          rows="5"
+          maxlength="2000"
+        ></textarea>
+      </app-field>
+    </div>
+  </app-panel>
+
+  <app-panel heading="Photos">
+    @if (room()?.photos?.length) {
+      <ul class="photos">
+        @for (photo of room()!.photos; track photo.id) {
+          <li>
+            <app-photo
+              [src]="photo.url"
+              [alt]="'Room ' + room()!.number + ', photo ' + ($index + 1)"
+            />
+            <button
+              appButton
+              type="button"
+              variant="danger"
+              [small]="true"
+              [block]="true"
+              [attr.aria-label]="'Delete photo ' + ($index + 1)"
+              (click)="askToDeletePhoto(photo)"
+            >
+              <app-icon name="trash" />Delete
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    <app-field
+      label="Add photos"
+      controlId="photos"
+      hint="JPEG, PNG or WebP, 5 MB each, 10 photos per room. Added when you save."
+      [error]="filesError()"
+      [announce]="true"
+    >
+      <input
+        #photos
+        id="photos"
+        type="file"
+        multiple
+        [accept]="photoTypes"
+        (change)="chooseFiles(photos)"
+      />
+    </app-field>
+  </app-panel>
+
+  @if (errorMessage()) {
+    <app-notice class="wide">{{ errorMessage() }}</app-notice>
+  }
+
+  <div class="actions wide">
+    <button appButton variant="primary" type="submit" [disabled]="saving() || loading()">
+      {{ saving() ? 'Saving...' : 'Save room' }}
+    </button>
+    <a appButton routerLink="/admin/rooms">Cancel</a>
+  </div>
+</form>
+
+@if (photoToDelete(); as photo) {
+  <app-confirm-dialog
+    heading="Delete this photo?"
+    message="This cannot be undone."
+    confirmLabel="Delete photo"
+    [busy]="deletingPhoto()"
+    [error]="photoError()"
+    (confirmed)="deletePhoto(photo)"
+    (cancelled)="photoToDelete.set(null)"
+  />
+}
