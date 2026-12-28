@@ -352,6 +352,22 @@ a {
   }
 }
 
+// Additions to the template: error message and sign-up link
+
+.form-error {
+  margin: 0 0 12px;
+  color: #f0a58f;
+  font-size: 13px;
+  text-align: center;
+}
+
+.sign-up {
+  margin: 20px 0 0;
+  color: rgba(239, 228, 207, 0.6);
+  font-size: 12px;
+  text-align: center;
+}
+
 // Social sign-in
 
 .cl-text-center {

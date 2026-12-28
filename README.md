@@ -47,6 +47,24 @@ npm start
 Frontend: http://localhost:4200  
 Backend: http://localhost:3001/api
 
+## Accounts and login
+
+| Request | Body |
+| --- | --- |
+| `POST /api/auth/register` | `nom`, `email`, `telephone`, `motDePasse` (8 characters or more) |
+| `POST /api/auth/login` | `email`, `motDePasse`, optional `seSouvenir` |
+| `POST /api/auth/logout` | |
+| `GET /api/auth/me` | |
+| `POST /api/auth/forgot-password` | `email` |
+| `POST /api/auth/reset-password` | `token`, `nouveauMotDePasse` |
+
+- The session is a random token in an `HttpOnly` cookie; only its hash is stored, in `sessions`.
+  Logging out, resetting the password or deactivating the account ends it at once.
+- A login lasts 60 minutes, or 30 days with "Remember me" (see `backend/.env.example`).
+- No e-mail is sent yet: in development, the reset link is printed in the backend logs.
+- To protect a route, import `AuthModule`, add `@UseGuards(AuthGuard)` and read `req.user`.
+  In Angular, use `canActivate: [authGuard]`.
+
 ## Test
 
 ```bash

@@ -1,1 +1,18 @@
-<router-outlet />
+@if (showHeader()) {
+  <header class="topbar">
+    <a class="brand" routerLink="/">G-Hotel</a>
+    <nav class="nav">
+      @if (auth.user(); as user) {
+        <span class="user">{{ user.nom }} ({{ user.role }})</span>
+        <button type="button" class="logout" (click)="logout()">Déconnexion</button>
+      } @else {
+        <a routerLink="/login">Connexion</a>
+        <a routerLink="/register">Inscription</a>
+      }
+    </nav>
+  </header>
+}
+
+<main [class.main]="showHeader()">
+  <router-outlet />
+</main>

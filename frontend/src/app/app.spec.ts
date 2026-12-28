@@ -1,12 +1,41 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
+import { provideRouter, Router } from '@angular/router';
+import { App } from './app';
 import { routes } from './app.routes';
 
-describe('App routes', () => {
-  it('opens the login page first', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
-    const harness = await RouterTestingHarness.create('/');
-    expect(harness.routeNativeElement?.querySelector('h3')?.textContent).toContain('Welcome Back');
+describe('App', () => {
+  const user = { id: 1, nom: 'Jean', email: 'jean@g-hotel.test', role: 'client' };
+
+  /** Opens a page; the first thing the app asks is who is logged in. */
+  async function open(url: string, loggedIn: boolean) {
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const navigation = router.navigateByUrl(url);
+    const http = TestBed.inject(HttpTestingController);
+    const me = await vi.waitFor(() => http.expectOne('/api/auth/me'));
+    if (loggedIn) me.flush({ user });
+    else me.flush({}, { status: 401, statusText: 'Unauthorized' });
+    await navigation;
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { router, page: fixture.nativeElement as HTMLElement };
+  }
+
+  it('sends a visitor to the login page, shown without the header', async () => {
+    const { router, page } = await open('/', false);
+    expect(router.url).toBe('/login');
+    expect(page.querySelector('h3')?.textContent).toContain('Welcome Back');
+    expect(page.querySelector('.topbar')).toBeNull();
+  });
+
+  it('shows the header with a logout button once logged in', async () => {
+    const { router, page } = await open('/login', true);
+    expect(router.url).toBe('/');
+    expect(page.querySelector('.topbar .logout')).not.toBeNull();
   });
 });

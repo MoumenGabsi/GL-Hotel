@@ -72,3 +72,13 @@
 body {
   margin: 0;
 }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+a {
+  color: #1f4b99;
+}

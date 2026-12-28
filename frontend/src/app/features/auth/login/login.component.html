@@ -17,14 +17,15 @@
           </div>
 
           <!-- Login form -->
-          <form class="signin-form" (submit)="signIn($event)">
+          <form class="signin-form" [formGroup]="form" (ngSubmit)="signIn()" ngNativeValidate>
             <div class="cl-form-group">
               <input
-                type="text"
-                name="username"
+                type="email"
+                name="email"
+                formControlName="email"
                 class="cl-form-control"
-                placeholder="Username"
-                aria-label="Username"
+                placeholder="Email"
+                aria-label="Email"
                 autocomplete="username"
                 required
               />
@@ -35,6 +36,7 @@
                 id="password-field"
                 [type]="passwordVisible() ? 'text' : 'password'"
                 name="password"
+                formControlName="motDePasse"
                 class="cl-form-control"
                 placeholder="Password"
                 aria-label="Password"
@@ -84,8 +86,16 @@
               </span>
             </div>
 
+            @if (errorMessage()) {
+              <p class="form-error" role="alert">{{ errorMessage() }}</p>
+            }
+
             <div class="cl-form-group">
-              <button type="submit" class="cl-form-control cl-btn cl-btn-primary submit cl-px-3">
+              <button
+                type="submit"
+                [disabled]="loading()"
+                class="cl-form-control cl-btn cl-btn-primary submit cl-px-3"
+              >
                 Sign In
               </button>
             </div>
@@ -95,14 +105,14 @@
                 <label class="checkbox-wrap checkbox-primary">
                   Remember Me
 
-                  <input type="checkbox" name="remember" checked />
+                  <input type="checkbox" name="remember" formControlName="seSouvenir" />
 
                   <span class="checkmark"></span>
                 </label>
               </div>
 
               <div class="cl-w-50 cl-text-md-right">
-                <a href="#" (click)="$event.preventDefault()"> Forgot Password </a>
+                <a routerLink="/forgot-password">Forgot Password</a>
               </div>
             </div>
           </form>
@@ -129,6 +139,8 @@
               Twitter
             </a>
           </div>
+
+          <p class="sign-up">New here? <a routerLink="/register">Create an account</a></p>
         </div>
       </div>
     </div>
