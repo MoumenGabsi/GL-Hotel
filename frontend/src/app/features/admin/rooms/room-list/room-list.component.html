@@ -36,7 +36,12 @@
                   <p class="amenities">{{ amenities(room) }}</p>
                 }
               </td>
-              <td data-label="Price per night" class="numeric">{{ price(room) }} TND</td>
+              <td data-label="Price per night" class="numeric">
+                <app-price
+                  [usual]="room.pricePerNightMillimes"
+                  [offer]="room.currentOffer?.priceMillimes"
+                />
+              </td>
               <td class="actions">
                 <a
                   appButton

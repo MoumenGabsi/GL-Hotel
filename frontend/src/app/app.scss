@@ -30,7 +30,8 @@ main {
 .nav {
   display: flex;
   align-items: center;
-  gap: clamp(0.875rem, 3vw, 1.75rem);
+  flex-wrap: wrap;
+  gap: 0.25rem clamp(0.875rem, 3vw, 1.75rem);
 }
 
 .link {

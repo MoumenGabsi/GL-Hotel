@@ -12,6 +12,7 @@ const room = {
   capacity: 2,
   description: 'Sea view',
   pricePerNightMillimes: 165_500,
+  currentOffer: { name: 'Summer', endsOn: '2040-07-10', priceMillimes: 140_675 },
   amenities: [{ id: 5, name: 'Wi-Fi' }],
   photos: [{ id: 3, url: '/api/rooms/7/photos/3' }],
 };
@@ -93,6 +94,8 @@ describe('Room administration', () => {
     http.expectOne('/api/rooms').flush({ rooms: [room] });
     await harness.fixture.whenStable();
     expect(page().querySelector('tbody')!.textContent).toContain('165.500 TND');
+    expect(page().querySelector('app-price s')!.textContent).toBe('165.500 TND');
+    expect(page().querySelector('app-price strong')!.textContent).toBe('140.675 TND');
     expect(page().querySelector('tbody')!.textContent).toContain('Wi-Fi');
 
     await click('tbody .danger');

@@ -10,6 +10,14 @@ export interface RoomPhoto {
   url: string;
 }
 
+/** Tonight's price when a promotion lowers it. */
+export interface CurrentOffer {
+  name: string;
+  /** Last discounted night, YYYY-MM-DD. */
+  endsOn: string;
+  priceMillimes: number;
+}
+
 export interface Room {
   id: number;
   number: string;
@@ -18,6 +26,7 @@ export interface Room {
   description: string;
   /** 1 TND = 1000 millimes. */
   pricePerNightMillimes: number;
+  currentOffer: CurrentOffer | null;
   amenities: Amenity[];
   photos: RoomPhoto[];
 }

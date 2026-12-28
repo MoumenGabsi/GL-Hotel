@@ -9,6 +9,7 @@ import { Room, RoomPhoto, RoomType } from '../../../../core/models/room.model';
 import { AmenitiesService } from '../../../../core/services/amenities.service';
 import { RoomsService } from '../../../../core/services/rooms.service';
 import { ConfirmDialogComponent } from '../../../../shared/confirm-dialog/confirm-dialog.component';
+import { TND_ERROR, tndValidators, toMillimes } from '../../../../shared/money';
 import { serverMessage } from '../../../../shared/server-message';
 import {
   ButtonComponent,
@@ -26,7 +27,6 @@ import {
 const MAX_PHOTOS = 10;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_PRICE_TND = 2_147_483;
 
 /** Adds a room, or changes the one whose id is in the URL. */
 @Component({
@@ -53,6 +53,7 @@ export class RoomFormComponent {
   private readonly location = inject(Location);
 
   protected readonly fieldError = fieldError;
+  protected readonly priceError = TND_ERROR;
   protected readonly photoTypes = PHOTO_TYPES.join(',');
   /** The saved room; null while adding a new one. */
   protected readonly room = signal<Room | null>(null);
@@ -76,10 +77,7 @@ export class RoomFormComponent {
       [Validators.required, Validators.min(1), Validators.max(100), Validators.pattern(/^\d+$/)],
     ],
     description: ['', Validators.maxLength(2000)],
-    price: [
-      null as number | null,
-      [Validators.required, Validators.min(0.001), Validators.max(MAX_PRICE_TND)],
-    ],
+    price: [null as number | null, tndValidators],
   });
 
   constructor() {
@@ -136,7 +134,7 @@ export class RoomFormComponent {
       typeId: typeId!,
       capacity: capacity!,
       description: description!.trim(),
-      pricePerNightMillimes: Math.round(price! * 1000),
+      pricePerNightMillimes: toMillimes(price!),
       amenityIds: this.amenityIds(),
     };
     const current = this.room();

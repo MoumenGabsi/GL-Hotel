@@ -1,0 +1,12 @@
+:host {
+  display: block;
+  width: 100%;
+  max-width: calc(var(--page-width) + 2 * var(--page-gutter));
+  margin: 0 auto;
+  padding: 2.5rem var(--page-gutter) 4rem;
+}
+
+.name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

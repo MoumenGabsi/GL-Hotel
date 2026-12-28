@@ -13,6 +13,7 @@ import {
   NoticeComponent,
   PageHeaderComponent,
   PhotoComponent,
+  PriceComponent,
   TableComponent,
 } from '../../../../shared/ui';
 
@@ -28,6 +29,7 @@ import {
     NoticeComponent,
     PageHeaderComponent,
     PhotoComponent,
+    PriceComponent,
     TableComponent,
   ],
   styleUrl: './room-list.component.scss',
@@ -52,10 +54,6 @@ export class RoomListComponent {
       next: (rooms) => this.rooms.set(rooms),
       error: (error: HttpErrorResponse) => this.errorMessage.set(serverMessage(error)),
     });
-  }
-
-  protected price(room: Room): string {
-    return (room.pricePerNightMillimes / 1000).toFixed(3);
   }
 
   protected amenities(room: Room): string {

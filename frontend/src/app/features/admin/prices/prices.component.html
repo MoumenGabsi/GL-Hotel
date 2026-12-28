@@ -1,0 +1,99 @@
+<app-page-header
+  heading="Prices"
+  summary="Set one price for every room of a type. To price a single room, edit it under Rooms."
+/>
+
+@if (successMessage()) {
+  <app-notice tone="success">{{ successMessage() }}</app-notice>
+}
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+} @else if (prices(); as list) {
+  <app-table>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Type</th>
+          <th scope="col">Rooms</th>
+          <th scope="col" class="numeric">Price per night</th>
+          <th scope="col" class="numeric">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of list; track row.type.id) {
+          <tr>
+            @if (edited()?.type?.id === row.type.id) {
+              <td colspan="4">
+                <form
+                  class="edit-form"
+                  (submit)="$event.preventDefault(); askToConfirm()"
+                  (keydown.escape)="edited.set(null)"
+                  novalidate
+                >
+                  <app-field
+                    [label]="'New price per night for ' + row.type.name + ' rooms (TND)'"
+                    controlId="price"
+                    [announce]="true"
+                    [error]="fieldError(price, priceError)"
+                  >
+                    <input
+                      #priceInput
+                      id="price"
+                      type="number"
+                      [formControl]="price"
+                      min="0.001"
+                      step="0.001"
+                    />
+                  </app-field>
+                  <div class="buttons">
+                    <button appButton variant="primary" type="submit" [small]="true">
+                      Set price
+                    </button>
+                    <button appButton type="button" [small]="true" (click)="edited.set(null)">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </td>
+            } @else {
+              <td class="name">{{ row.type.name }}</td>
+              <td data-label="Rooms">{{ rooms(row.roomCount) }}</td>
+              <td data-label="Price per night" class="numeric">{{ range(row) }}</td>
+              <td class="actions">
+                @if (row.roomCount) {
+                  <button
+                    appButton
+                    type="button"
+                    class="edit"
+                    [small]="true"
+                    [attr.aria-label]="'Change the price of ' + row.type.name + ' rooms'"
+                    (click)="edit(row)"
+                  >
+                    <app-icon name="edit" />Change price
+                  </button>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </app-table>
+} @else {
+  <app-loading label="Loading prices..." />
+}
+
+@if (edited(); as row) {
+  @if (toConfirm(); as millimes) {
+    <app-confirm-dialog
+      [heading]="'Change the price of ' + row.type.name + ' rooms?'"
+      [message]="question(row, millimes)"
+      confirmLabel="Change price"
+      busyLabel="Saving..."
+      [busy]="saving()"
+      [error]="saveError()"
+      (confirmed)="save(row, millimes)"
+      (cancelled)="toConfirm.set(null)"
+    />
+  }
+}

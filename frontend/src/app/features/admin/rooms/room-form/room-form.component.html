@@ -39,7 +39,7 @@
       <app-field
         label="Price per night (TND)"
         controlId="price"
-        [error]="fieldError(form.controls.price, 'Enter a valid price above 0.')"
+        [error]="fieldError(form.controls.price, priceError)"
       >
         <input id="price" type="number" formControlName="price" min="0.001" step="0.001" />
       </app-field>
