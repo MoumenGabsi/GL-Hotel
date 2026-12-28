@@ -1,0 +1,167 @@
+// Clone of the Colorlib "login-form-20" template: background, card and logo.
+// The template styles <body> and bare tags for the whole site; here everything is
+// scoped to the auth pages, with :host standing in for <body>.
+
+@use 'theme' as *;
+
+:host {
+  display: block;
+  position: relative;
+  z-index: 0;
+  min-height: 100vh;
+  background-color: $night;
+  color: $cream;
+  font-family: 'Lato', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.8;
+  text-align: left;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+// Photo under a navy veil. Fixed, so it still fills the screen when a short
+// window makes the page scroll.
+:host::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(8, 12, 26, 0.78) 0%, rgba(15, 31, 61, 0.88) 100%),
+    url('/images/login-background.jpg') center center / cover no-repeat;
+}
+
+// Layout
+
+.ftco-section {
+  display: flex;
+  align-items: center;
+  min-height: 100vh;
+  padding: 40px 0;
+}
+
+.cl-container {
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 15px;
+
+  @media (min-width: 576px) {
+    max-width: 540px;
+  }
+  @media (min-width: 768px) {
+    max-width: 720px;
+  }
+  @media (min-width: 992px) {
+    max-width: 960px;
+  }
+  @media (min-width: 1200px) {
+    max-width: 1140px;
+  }
+}
+
+.cl-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0 -15px;
+}
+
+.cl-col-md-6 {
+  position: relative;
+  width: 100%;
+  padding: 0 15px;
+
+  @media (min-width: 768px) {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+  @media (min-width: 992px) {
+    flex: 0 0 33.33333%;
+    max-width: 33.33333%;
+  }
+}
+
+// Card
+
+.login-wrap {
+  position: relative;
+  padding: 36px 34px;
+  background: rgba(8, 12, 26, 0.78);
+  border: 1px solid $gold-border;
+  border-radius: 18px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+}
+
+.brand {
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.brand-logo {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  margin: 0 auto;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.brand-tagline {
+  margin: 14px 0 0;
+  color: rgba(239, 228, 207, 0.7);
+  font-family: $display-font;
+  font-size: 15px;
+  font-style: italic;
+  letter-spacing: 0.08em;
+}
+
+.login-heading {
+  margin-bottom: 28px;
+  text-align: center;
+
+  h3 {
+    margin: 0;
+    font-family: $display-font;
+    font-size: 32px;
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: 0.03em;
+
+    &::after {
+      content: '';
+      display: block;
+      width: 48px;
+      height: 1px;
+      margin: 14px auto 0;
+      background: $gold;
+    }
+  }
+
+  p {
+    margin: 8px 0 0;
+    color: rgba(239, 228, 207, 0.6);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (max-width: 575px) {
+  .ftco-section {
+    padding: 24px 0;
+  }
+
+  .login-wrap {
+    padding: 28px 22px;
+  }
+
+  .brand-logo {
+    max-width: 220px;
+  }
+
+  .login-heading h3 {
+    font-size: 28px;
+  }
+}

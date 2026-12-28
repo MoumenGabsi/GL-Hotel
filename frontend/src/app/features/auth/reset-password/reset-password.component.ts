@@ -2,103 +2,62 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { AuthCardComponent } from '../shared/auth-card.component';
+import { PasswordToggleComponent } from '../shared/password-toggle.component';
 
 @Component({
   selector: 'app-reset-password',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AuthCardComponent, PasswordToggleComponent],
+  styleUrl: '../shared/auth-form.scss',
   template: `
-    <section class="auth-page">
-      <h1>Réinitialiser le mot de passe</h1>
+    <app-auth-card heading="Réinitialisation" subheading="Choisissez un nouveau mot de passe">
       @if (!token) {
-        <p class="error">Lien de réinitialisation invalide.</p>
-        <p class="links"><a routerLink="/forgot-password">Demander un nouveau lien</a></p>
+        <p class="form-error" role="alert">Lien de réinitialisation invalide.</p>
+        <p class="card-link"><a routerLink="/forgot-password">Demander un nouveau lien</a></p>
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-          <label
-            >Nouveau mot de passe
+          <div class="cl-form-group">
             <input
+              #password
               type="password"
+              class="cl-form-control with-toggle"
               formControlName="nouveauMotDePasse"
               autocomplete="new-password"
+              placeholder="Nouveau mot de passe"
+              aria-label="Nouveau mot de passe"
             />
-          </label>
+            <app-password-toggle [field]="password" />
+          </div>
           @if (
             form.controls.nouveauMotDePasse.touched &&
             form.controls.nouveauMotDePasse.hasError('required')
           ) {
-            <p class="error">Le mot de passe est requis.</p>
+            <p class="field-error">Le mot de passe est requis.</p>
           }
           @if (
             form.controls.nouveauMotDePasse.touched &&
             form.controls.nouveauMotDePasse.hasError('minlength')
           ) {
-            <p class="error">Le mot de passe doit contenir au moins 8 caractères.</p>
+            <p class="field-error">Le mot de passe doit contenir au moins 8 caractères.</p>
           }
 
           @if (message()) {
-            <p class="success">{{ message() }}</p>
-          }
-          @if (errorMessage()) {
-            <p class="error" role="alert">{{ errorMessage() }}</p>
+            <p class="form-success" role="status">{{ message() }}</p>
           }
 
-          <button type="submit" [disabled]="loading()">
-            {{ loading() ? 'Réinitialisation...' : 'Réinitialiser' }}
-          </button>
+          @if (errorMessage()) {
+            <p class="form-error" role="alert">{{ errorMessage() }}</p>
+          }
+
+          <div class="cl-form-group">
+            <button type="submit" class="cl-form-control cl-btn" [disabled]="loading()">
+              {{ loading() ? 'Réinitialisation...' : 'Réinitialiser' }}
+            </button>
+          </div>
         </form>
-        <p class="links"><a routerLink="/login">Retour à la connexion</a></p>
+        <p class="card-link"><a routerLink="/login">Retour à la connexion</a></p>
       }
-    </section>
-  `,
-  styles: `
-    .auth-page {
-      max-width: 420px;
-      margin: 2rem auto;
-      padding: 1rem;
-    }
-    form {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      font-weight: 600;
-    }
-    input {
-      padding: 0.6rem;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      font-size: 1rem;
-    }
-    button {
-      padding: 0.7rem;
-      border: 0;
-      border-radius: 4px;
-      background: #1f4b99;
-      color: #fff;
-      font-size: 1rem;
-      cursor: pointer;
-    }
-    button[disabled] {
-      opacity: 0.7;
-      cursor: default;
-    }
-    .error {
-      color: #b00020;
-      margin: 0;
-      font-size: 0.9rem;
-    }
-    .success {
-      color: #1b5e20;
-      margin: 0;
-      font-size: 0.9rem;
-    }
-    .links {
-      margin-top: 1rem;
-    }
+    </app-auth-card>
   `,
 })
 export class ResetPasswordComponent {

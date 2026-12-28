@@ -3,19 +3,20 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { AuthCardComponent } from '../shared/auth-card.component';
+import { PasswordToggleComponent } from '../shared/password-toggle.component';
 
 /** Look: the Colorlib "login-form-20" template with the midnight and gold theme. */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
-  styleUrl: './login.component.scss',
+  imports: [ReactiveFormsModule, RouterLink, AuthCardComponent, PasswordToggleComponent],
+  styleUrl: '../shared/auth-form.scss',
   templateUrl: './login.component.html',
 })
 export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected readonly passwordVisible = signal(false);
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal('');
 
@@ -25,11 +26,6 @@ export class LoginComponent {
     motDePasse: '',
     seSouvenir: true,
   });
-
-  protected togglePassword(event: Event): void {
-    event.preventDefault();
-    this.passwordVisible.update((visible) => !visible);
-  }
 
   protected signIn(): void {
     if (this.loading()) return;

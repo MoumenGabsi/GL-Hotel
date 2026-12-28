@@ -20,6 +20,7 @@ export const routes: Routes = [
   {
     path: 'register',
     title: 'Hotel Del Luna | Inscription',
+    data: { fullPage: true },
     canActivate: [guestGuard],
     loadComponent: () =>
       import('./features/auth/register/register.component').then((m) => m.RegisterComponent),
@@ -27,6 +28,7 @@ export const routes: Routes = [
   {
     path: 'forgot-password',
     title: 'Hotel Del Luna | Mot de passe oublié',
+    data: { fullPage: true },
     canActivate: [guestGuard],
     loadComponent: () =>
       import('./features/auth/forgot-password/forgot-password.component').then(
@@ -37,6 +39,7 @@ export const routes: Routes = [
     // No guard: a reset link also works for someone already logged in.
     path: 'reset-password',
     title: 'Hotel Del Luna | Nouveau mot de passe',
+    data: { fullPage: true },
     loadComponent: () =>
       import('./features/auth/reset-password/reset-password.component').then(
         (m) => m.ResetPasswordComponent,

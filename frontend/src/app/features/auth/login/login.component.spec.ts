@@ -33,7 +33,7 @@ describe('LoginComponent', () => {
 
   it('shows and hides the password', () => {
     const input = page.querySelector<HTMLInputElement>('#password-field')!;
-    const eye = page.querySelector<HTMLElement>('.field-icon')!;
+    const eye = page.querySelector<HTMLElement>('app-password-toggle')!;
     expect(input.type).toBe('password');
 
     eye.click();

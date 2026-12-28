@@ -46,7 +46,7 @@ describe('Auth pages', () => {
     );
     call.flush({ message: 'Lien généré.' });
     await fixture.whenStable();
-    expect(page.querySelector('.success')?.textContent).toBe('Lien généré.');
+    expect(page.querySelector('.form-success')?.textContent).toBe('Lien généré.');
     expect(button(page).disabled).toBe(false);
   });
 

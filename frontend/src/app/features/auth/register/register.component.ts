@@ -2,104 +2,89 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { AuthCardComponent } from '../shared/auth-card.component';
+import { PasswordToggleComponent } from '../shared/password-toggle.component';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AuthCardComponent, PasswordToggleComponent],
+  styleUrl: '../shared/auth-form.scss',
   template: `
-    <section class="auth-page">
-      <h1>Créer un compte</h1>
+    <app-auth-card heading="Créer un compte" subheading="Réservez votre prochain séjour">
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <label
-          >Nom
-          <input type="text" formControlName="nom" autocomplete="name" />
-        </label>
+        <div class="cl-form-group">
+          <input
+            type="text"
+            class="cl-form-control"
+            formControlName="nom"
+            autocomplete="name"
+            placeholder="Nom"
+            aria-label="Nom"
+          />
+        </div>
         @if (form.controls.nom.touched && form.controls.nom.invalid) {
-          <p class="error">Le nom est requis.</p>
+          <p class="field-error">Le nom est requis.</p>
         }
 
-        <label
-          >E-mail
-          <input type="email" formControlName="email" autocomplete="email" />
-        </label>
+        <div class="cl-form-group">
+          <input
+            type="email"
+            class="cl-form-control"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="E-mail"
+            aria-label="E-mail"
+          />
+        </div>
         @if (form.controls.email.touched && form.controls.email.invalid) {
-          <p class="error">Adresse e-mail valide requise.</p>
+          <p class="field-error">Adresse e-mail valide requise.</p>
         }
 
-        <label
-          >Téléphone
-          <input type="tel" formControlName="telephone" autocomplete="tel" />
-        </label>
+        <div class="cl-form-group">
+          <input
+            type="tel"
+            class="cl-form-control"
+            formControlName="telephone"
+            autocomplete="tel"
+            placeholder="Téléphone"
+            aria-label="Téléphone"
+          />
+        </div>
         @if (form.controls.telephone.touched && form.controls.telephone.invalid) {
-          <p class="error">Le téléphone est requis.</p>
+          <p class="field-error">Le téléphone est requis.</p>
         }
 
-        <label
-          >Mot de passe
-          <input type="password" formControlName="motDePasse" autocomplete="new-password" />
-        </label>
+        <div class="cl-form-group">
+          <input
+            #password
+            type="password"
+            class="cl-form-control with-toggle"
+            formControlName="motDePasse"
+            autocomplete="new-password"
+            placeholder="Mot de passe"
+            aria-label="Mot de passe"
+          />
+          <app-password-toggle [field]="password" />
+        </div>
         @if (form.controls.motDePasse.touched && form.controls.motDePasse.hasError('required')) {
-          <p class="error">Le mot de passe est requis.</p>
+          <p class="field-error">Le mot de passe est requis.</p>
         }
         @if (form.controls.motDePasse.touched && form.controls.motDePasse.hasError('minlength')) {
-          <p class="error">Le mot de passe doit contenir au moins 8 caractères.</p>
+          <p class="field-error">Le mot de passe doit contenir au moins 8 caractères.</p>
         }
 
         @if (errorMessage()) {
-          <p class="error" role="alert">{{ errorMessage() }}</p>
+          <p class="form-error" role="alert">{{ errorMessage() }}</p>
         }
 
-        <button type="submit" [disabled]="loading()">
-          {{ loading() ? 'Création...' : 'Créer mon compte' }}
-        </button>
+        <div class="cl-form-group">
+          <button type="submit" class="cl-form-control cl-btn" [disabled]="loading()">
+            {{ loading() ? 'Création...' : 'Créer mon compte' }}
+          </button>
+        </div>
       </form>
-      <p class="links"><a routerLink="/login">Déjà un compte ? Se connecter</a></p>
-    </section>
-  `,
-  styles: `
-    .auth-page {
-      max-width: 420px;
-      margin: 2rem auto;
-      padding: 1rem;
-    }
-    form {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      font-weight: 600;
-    }
-    input {
-      padding: 0.6rem;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      font-size: 1rem;
-    }
-    button {
-      padding: 0.7rem;
-      border: 0;
-      border-radius: 4px;
-      background: #1f4b99;
-      color: #fff;
-      font-size: 1rem;
-      cursor: pointer;
-    }
-    button[disabled] {
-      opacity: 0.7;
-      cursor: default;
-    }
-    .error {
-      color: #b00020;
-      margin: 0;
-      font-size: 0.9rem;
-    }
-    .links {
-      margin-top: 1rem;
-    }
+      <p class="card-link">Déjà un compte ? <a routerLink="/login">Se connecter</a></p>
+    </app-auth-card>
   `,
 })
 export class RegisterComponent {
