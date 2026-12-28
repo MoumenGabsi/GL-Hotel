@@ -12,6 +12,7 @@ import { ProfileModule } from './modules/profile/profile.module.js';
 import { PromotionsModule } from './modules/promotions/promotions.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
+import { StaffModule } from './modules/staff/staff.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -35,6 +36,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PromotionsModule,
     RolesModule,
     RoomsModule,
+    StaffModule,
   ],
   controllers: [AppController],
   providers: [AppService],

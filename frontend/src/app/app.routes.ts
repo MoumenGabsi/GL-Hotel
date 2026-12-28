@@ -133,5 +133,12 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/admin/users/users-page.component').then((m) => m.UsersPageComponent),
   },
+  {
+    path: 'admin/staff',
+    canActivate: [adminGuard],
+    title: 'Hotel Del Luna | Staff accounts',
+    loadComponent: () =>
+      import('./features/admin/staff/staff-page.component').then((m) => m.StaffPageComponent),
+  },
   { path: '**', redirectTo: '' },
 ];
