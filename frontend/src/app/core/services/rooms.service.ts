@@ -18,6 +18,13 @@ export class RoomsService {
       .pipe(map((res) => res.roomTypes));
   }
 
+  /** Returns how many rooms changed. */
+  setTypePrice(typeId: number, pricePerNightMillimes: number): Observable<number> {
+    return this.http
+      .patch<{ updatedRooms: number }>(`/api/room-types/${typeId}/price`, { pricePerNightMillimes })
+      .pipe(map((res) => res.updatedRooms));
+  }
+
   get(id: number): Observable<Room> {
     return this.http.get<{ room: Room }>(`${this.baseUrl}/${id}`).pipe(map((res) => res.room));
   }

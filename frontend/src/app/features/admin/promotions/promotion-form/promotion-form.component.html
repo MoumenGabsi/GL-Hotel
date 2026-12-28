@@ -1,0 +1,89 @@
+<app-page-header
+  [heading]="editing ? 'Edit promotion' : 'Add a promotion'"
+  backLink="/admin/promotions"
+  backLabel="Promotions"
+/>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-panel heading="Offer">
+    <div class="fields">
+      <app-field
+        class="wide"
+        label="Name"
+        controlId="name"
+        [error]="fieldError(form.controls.name, 'Name is required.')"
+      >
+        <input id="name" type="text" formControlName="name" maxlength="120" />
+      </app-field>
+
+      <app-field label="Discount type" controlId="discount-type">
+        <select id="discount-type" formControlName="discountType">
+          <option value="percentage">Percentage</option>
+          <option value="amount">Amount in dinars</option>
+        </select>
+      </app-field>
+
+      <app-field
+        [label]="isPercentage() ? 'Discount per night (%)' : 'Discount per night (TND)'"
+        controlId="discount"
+        [error]="discountError()"
+      >
+        <input
+          id="discount"
+          type="number"
+          formControlName="discount"
+          [min]="isPercentage() ? 1 : 0.001"
+          [step]="isPercentage() ? 1 : 0.001"
+        />
+      </app-field>
+
+      <app-field
+        label="First night"
+        controlId="starts-on"
+        [error]="fieldError(form.controls.startsOn, 'First night is required.')"
+      >
+        <input id="starts-on" type="date" formControlName="startsOn" />
+      </app-field>
+
+      <app-field
+        label="Last night"
+        controlId="ends-on"
+        hint="This night is discounted too."
+        [error]="endError()"
+      >
+        <input id="ends-on" type="date" formControlName="endsOn" />
+      </app-field>
+    </div>
+  </app-panel>
+
+  <app-panel heading="Applies to">
+    <div class="fields">
+      <app-checkbox-group
+        class="wide"
+        label="Every room of a type"
+        [options]="types()"
+        [(selected)]="typeIds"
+      />
+      <app-checkbox-group
+        class="wide"
+        label="Single rooms"
+        [options]="rooms()"
+        [(selected)]="roomIds"
+      />
+    </div>
+  </app-panel>
+
+  @if (nothingChosen()) {
+    <app-notice class="wide">Choose at least one room or room type.</app-notice>
+  }
+  @if (errorMessage()) {
+    <app-notice class="wide">{{ errorMessage() }}</app-notice>
+  }
+
+  <div class="actions wide">
+    <button appButton variant="primary" type="submit" [disabled]="saving() || loading()">
+      {{ saving() ? 'Saving...' : 'Save promotion' }}
+    </button>
+    <a appButton routerLink="/admin/promotions">Cancel</a>
+  </div>
+</form>

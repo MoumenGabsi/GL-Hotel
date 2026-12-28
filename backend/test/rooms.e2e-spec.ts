@@ -10,6 +10,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { hotelToday } from '../src/common/hotel-date.js';
 import {
+  Amenity,
   Reservation,
   ReservationSource,
   ReservationStatus,
@@ -161,6 +162,13 @@ describe('Rooms (e2e)', () => {
         capacity: 2,
         description: sent.description,
         pricePerNightMillimes: 150_500,
+        // The seed takes 10 % off double rooms.
+        currentOffer: {
+          name: 'Offre Double -10 %',
+          endsOn: expect.any(String) as string,
+          priceMillimes: 135_450,
+        },
+        amenities: [],
         photos: [],
       });
       const list = await call('get', 'rooms').expect(200);
@@ -223,6 +231,7 @@ describe('Rooms (e2e)', () => {
         ...room,
         type: { id: type.id, name: 'Suite' },
         pricePerNightMillimes: 99_000,
+        currentOffer: null,
       });
       await call('patch', `rooms/${room.id}`).send({}).expect(200);
     });
@@ -247,6 +256,78 @@ describe('Rooms (e2e)', () => {
       await upload(MISSING_ID, [PNG]).expect(404);
       await call('get', 'rooms/99999999999').expect(400);
       await call('get', 'rooms/abc').expect(400);
+    });
+  });
+
+  describe('amenities', () => {
+    const amenities = async (...names: string[]) => {
+      const all = await db.manager.find(Amenity);
+      return names.map((name) => {
+        const { id } = all.find((amenity) => amenity.name === name)!;
+        return { id, name };
+      });
+    };
+    const ids = (list: { id: number }[]) => list.map(({ id }) => id);
+
+    it('gives a room several amenities, listed by name everywhere', async () => {
+      const [airCon, seaView, wifi] = await amenities(
+        'Climatisation',
+        'Vue mer',
+        'Wi-Fi',
+      );
+      const { body } = await call('post', 'rooms')
+        .send(details({ amenityIds: ids([wifi, airCon, seaView]) }))
+        .expect(201);
+      expect(body.room.amenities).toEqual([airCon, seaView, wifi]);
+      const list = await call('get', 'rooms', client).expect(200);
+      expect(list.body.rooms).toContainEqual(body.room);
+    });
+
+    it('replaces the list when it is sent, and only then', async () => {
+      const [wifi, tv, seaView] = await amenities(
+        'Wi-Fi',
+        'Télévision',
+        'Vue mer',
+      );
+      const { id } = await createRoom({ amenityIds: ids([wifi, tv]) });
+      const change = async (sent: object) =>
+        (await call('patch', `rooms/${id}`).send(sent).expect(200)).body.room
+          .amenities as unknown;
+      expect(await change({ capacity: 3 })).toEqual([tv, wifi]);
+      expect(await change({ amenityIds: ids([wifi, seaView]) })).toEqual([
+        seaView,
+        wifi,
+      ]);
+      expect(await change({ amenityIds: [] })).toEqual([]);
+    });
+
+    it.each([
+      { amenityIds: null },
+      { amenityIds: 1 },
+      { amenityIds: ['1'] },
+      { amenityIds: [1, 1] },
+      { amenityIds: [0] },
+    ])('refuses an invalid list: %j', async (wrong) => {
+      const { id } = await createRoom();
+      await call('patch', `rooms/${id}`).send(wrong).expect(400);
+      await call('post', 'rooms').send(details(wrong)).expect(400);
+    });
+
+    it('refuses an unknown amenity and saves nothing', async () => {
+      const wrong = { amenityIds: [MISSING_ID] };
+      const sent = details(wrong);
+      const res = await call('post', 'rooms').send(sent).expect(400);
+      expect(res.body.message).toBe('One of these amenities does not exist.');
+      expect(await db.manager.existsBy(Room, { number: sent.number })).toBe(
+        false,
+      );
+      const { id } = await createRoom({ capacity: 2 });
+      await call('patch', `rooms/${id}`)
+        .send({ ...wrong, capacity: 4 })
+        .expect(400);
+      expect(await db.manager.findOneByOrFail(Room, { id })).toMatchObject({
+        capacity: 2,
+      });
     });
   });
 

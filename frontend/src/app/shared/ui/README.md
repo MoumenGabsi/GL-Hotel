@@ -10,12 +10,14 @@ Put `class="tone-night"` on a container to make it, and every component inside, 
 | `appButton` | On a `<button>` or `<a>`. `variant`: `primary` (one per view), `secondary`, `danger`, `danger-solid`; `small`, `block` |
 | `<app-field>` | Label, hint and error around a native input, select or textarea |
 | `fieldError(control, messages)` | The text for the field's `error` |
+| `<app-checkbox-group>` | Several choices among named options; `[(selected)]` holds their ids |
 | `<app-password-toggle>` | After a password input, inside its field |
 | `<app-notice>` | Result of an action: `tone="error"` (default) or `"success"` |
 | `<app-page-header>` | Page title, optional summary and back link, actions as content |
 | `<app-panel>` | Titled white surface |
 | `<app-table>` | Around a native `<table>`; rows stack on phones |
 | `<app-photo>` | Photo cropped to 3:2, with a placeholder |
+| `<app-price>` | Price in dinars, with the usual one crossed out during a promotion |
 | `<app-loading>`, `<app-empty-state>` | While a list loads, and when it is empty |
 | `<app-moon>`, `moonPhase(date)` | The moon at a given phase |
 | `<app-icon>` | Line icons; add new ones to `ICONS` |
