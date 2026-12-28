@@ -1,42 +1,26 @@
 import { applyDecorators } from '@nestjs/common';
-import { Transform } from 'class-transformer';
 import {
-  ArrayMaxSize,
-  ArrayUnique,
-  IsArray,
   IsInt,
   IsNotEmpty,
   IsString,
   Max,
   MaxLength,
   Min,
-  ValidateIf,
 } from 'class-validator';
 import { MAX_INTEGER } from '../../../common/parse-id.pipe.js';
-
-const Trim = () =>
-  Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
-  );
-/** Unlike IsOptional, still refuses null: no column here accepts it. */
-const MayBeOmitted = () =>
-  ValidateIf((_, value: unknown) => value !== undefined);
+import {
+  IdList,
+  MayBeOmitted,
+  Millimes,
+  Trim,
+} from '../../../common/validation.js';
 
 const RoomNumber = () =>
   applyDecorators(Trim(), IsString(), IsNotEmpty(), MaxLength(20));
 const TypeId = () => applyDecorators(IsInt(), Min(1), Max(MAX_INTEGER));
 const Capacity = () => applyDecorators(IsInt(), Min(1), Max(100));
 const Description = () => applyDecorators(Trim(), IsString(), MaxLength(2000));
-const Price = () => applyDecorators(IsInt(), Min(1), Max(MAX_INTEGER));
-const AmenityIds = () =>
-  applyDecorators(
-    IsArray(),
-    ArrayMaxSize(100),
-    ArrayUnique(),
-    IsInt({ each: true }),
-    Min(1, { each: true }),
-    Max(MAX_INTEGER, { each: true }),
-  );
+const AmenityIds = () => IdList(100);
 
 export class CreateRoomDto {
   @RoomNumber()
@@ -52,7 +36,7 @@ export class CreateRoomDto {
   @Description()
   description?: string;
 
-  @Price()
+  @Millimes()
   pricePerNightMillimes!: number;
 
   @MayBeOmitted()
@@ -79,7 +63,7 @@ export class UpdateRoomDto {
   description?: string;
 
   @MayBeOmitted()
-  @Price()
+  @Millimes()
   pricePerNightMillimes?: number;
 
   /** Replaces the whole list. */

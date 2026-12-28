@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Room } from '../../../../core/models/room.model';
 import { RoomsService } from '../../../../core/services/rooms.service';
 import { ConfirmDialogComponent } from '../../../../shared/confirm-dialog/confirm-dialog.component';
+import { formatTnd } from '../../../../shared/money';
 import { serverMessage } from '../../../../shared/server-message';
 import {
   ButtonComponent,
@@ -36,6 +37,7 @@ import {
 export class RoomListComponent {
   private readonly roomsApi = inject(RoomsService);
 
+  protected readonly formatTnd = formatTnd;
   protected readonly rooms = signal<Room[] | null>(null);
   protected readonly summary = computed(() => {
     const count = this.rooms()?.length;
@@ -52,10 +54,6 @@ export class RoomListComponent {
       next: (rooms) => this.rooms.set(rooms),
       error: (error: HttpErrorResponse) => this.errorMessage.set(serverMessage(error)),
     });
-  }
-
-  protected price(room: Room): string {
-    return (room.pricePerNightMillimes / 1000).toFixed(3);
   }
 
   protected amenities(room: Room): string {

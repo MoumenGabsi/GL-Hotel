@@ -123,6 +123,20 @@ ticked on the form of each room.
 - Deleting an amenity takes it off every room that has it.
 - Rooms come with their `amenities` (`id` and `name`), ready for the filters of GH-13.
 
+## Prices
+
+Prices are in Tunisian dinars, always stored and sent as whole millimes (1 TND = 1000), so no decimal number is
+ever added up. The page is `/admin/prices`; a single room is priced on its own form.
+
+| Request | Body |
+| --- | --- |
+| `PATCH /api/room-types/:id/price` (administrator) | `pricePerNightMillimes`, given to every room of the type |
+
+- `PricingService.quoteStay(roomId, checkIn, checkOut)` is the only place that prices a stay (GH-14, GH-17):
+  import `PricingModule`. It gives each night and the total. Pass it the manager of the transaction that locked
+  the room, then save its nights in `reservation_nights`.
+- Those saved nights are what the client pays: a later price change does not touch them.
+
 ## Test
 
 ```bash
