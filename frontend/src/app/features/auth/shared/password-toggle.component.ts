@@ -7,7 +7,7 @@ import { Component, input, signal } from '@angular/core';
   host: {
     role: 'button',
     tabindex: '0',
-    '[attr.aria-label]': 'label()',
+    'aria-label': 'Show password',
     '[attr.aria-pressed]': 'visible()',
     '(click)': 'toggle($event)',
     '(keydown.enter)': 'toggle($event)',
@@ -47,7 +47,6 @@ import { Component, input, signal } from '@angular/core';
 })
 export class PasswordToggleComponent {
   readonly field = input.required<HTMLInputElement>();
-  readonly label = input('Afficher le mot de passe');
 
   protected readonly visible = signal(false);
 

@@ -21,7 +21,7 @@ export class AuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const user = await this.auth.findSessionUser(readSessionToken(req));
     if (!user) {
-      throw new UnauthorizedException('Session invalide ou expirée.');
+      throw new UnauthorizedException('Invalid or expired session.');
     }
     req.user = user;
     return true;

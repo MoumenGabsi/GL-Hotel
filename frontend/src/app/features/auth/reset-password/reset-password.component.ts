@@ -10,10 +10,10 @@ import { PasswordToggleComponent } from '../shared/password-toggle.component';
   imports: [ReactiveFormsModule, RouterLink, AuthCardComponent, PasswordToggleComponent],
   styleUrl: '../shared/auth-form.scss',
   template: `
-    <app-auth-card heading="Réinitialisation" subheading="Choisissez un nouveau mot de passe">
+    <app-auth-card heading="Reset Password" subheading="Choose a new password">
       @if (!token) {
-        <p class="form-error" role="alert">Lien de réinitialisation invalide.</p>
-        <p class="card-link"><a routerLink="/forgot-password">Demander un nouveau lien</a></p>
+        <p class="form-error" role="alert">Invalid reset link.</p>
+        <p class="card-link"><a routerLink="/forgot-password">Request a new link</a></p>
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <div class="cl-form-group">
@@ -23,8 +23,8 @@ import { PasswordToggleComponent } from '../shared/password-toggle.component';
               class="cl-form-control with-toggle"
               formControlName="nouveauMotDePasse"
               autocomplete="new-password"
-              placeholder="Nouveau mot de passe"
-              aria-label="Nouveau mot de passe"
+              placeholder="New password"
+              aria-label="New password"
             />
             <app-password-toggle [field]="password" />
           </div>
@@ -32,13 +32,13 @@ import { PasswordToggleComponent } from '../shared/password-toggle.component';
             form.controls.nouveauMotDePasse.touched &&
             form.controls.nouveauMotDePasse.hasError('required')
           ) {
-            <p class="field-error">Le mot de passe est requis.</p>
+            <p class="field-error">Password is required.</p>
           }
           @if (
             form.controls.nouveauMotDePasse.touched &&
             form.controls.nouveauMotDePasse.hasError('minlength')
           ) {
-            <p class="field-error">Le mot de passe doit contenir au moins 8 caractères.</p>
+            <p class="field-error">Password must be at least 8 characters.</p>
           }
 
           @if (message()) {
@@ -51,11 +51,11 @@ import { PasswordToggleComponent } from '../shared/password-toggle.component';
 
           <div class="cl-form-group">
             <button type="submit" class="cl-form-control cl-btn" [disabled]="loading()">
-              {{ loading() ? 'Réinitialisation...' : 'Réinitialiser' }}
+              {{ loading() ? 'Resetting...' : 'Reset password' }}
             </button>
           </div>
         </form>
-        <p class="card-link"><a routerLink="/login">Retour à la connexion</a></p>
+        <p class="card-link"><a routerLink="/login">Back to sign in</a></p>
       }
     </app-auth-card>
   `,
@@ -79,7 +79,7 @@ export class ResetPasswordComponent {
     this.message.set('');
     this.errorMessage.set('');
     if (!this.token) {
-      this.errorMessage.set('Lien de réinitialisation invalide.');
+      this.errorMessage.set('Invalid reset link.');
       return;
     }
     if (this.form.invalid) {
@@ -95,9 +95,7 @@ export class ResetPasswordComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(
-          err?.error?.message ?? 'Lien de réinitialisation invalide ou expiré.',
-        );
+        this.errorMessage.set(err?.error?.message ?? 'Invalid or expired reset link.');
       },
     });
   }

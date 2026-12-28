@@ -72,7 +72,7 @@ export class AuthService {
       ? await verifyPassword(input.motDePasse, user.passwordHash)
       : await hashPassword(input.motDePasse).then(() => false);
     if (!user?.isActive || !matches) {
-      throw new UnauthorizedException('Identifiants invalides.');
+      throw new UnauthorizedException('Incorrect email or password.');
     }
     await this.sessions.delete({
       userId: user.id,
@@ -110,7 +110,7 @@ export class AuthService {
   async forgotPassword(email: string): Promise<{ message: string }> {
     // Always the same message, so nobody can find out which e-mails have an account.
     const message =
-      'Si un compte existe pour cet e-mail, un lien de réinitialisation a été généré.';
+      'If an account exists for this email, a reset link has been created.';
     const user = await this.users.findActiveByEmail(email);
     if (!user) return { message };
 
@@ -143,7 +143,7 @@ export class AuthService {
         'http://localhost:4200',
       );
       this.logger.warn(
-        `[DEV] Lien de réinitialisation pour ${user.email} : ${site}/reset-password?token=${token}`,
+        `[DEV] Password reset link for ${user.email}: ${site}/reset-password?token=${token}`,
       );
     }
     return { message };
@@ -166,9 +166,7 @@ export class AuthService {
         { usedAt: new Date() },
       );
       if (!used.affected) {
-        throw new BadRequestException(
-          'Lien de réinitialisation invalide ou expiré.',
-        );
+        throw new BadRequestException('Invalid or expired reset link.');
       }
       const { userId } = await db.findOneByOrFail(PasswordToken, link);
       await db.update(User, { id: userId }, { passwordHash });
@@ -179,7 +177,7 @@ export class AuthService {
         { revokedAt: new Date() },
       );
     });
-    return { message: 'Mot de passe réinitialisé avec succès.' };
+    return { message: 'Your password has been reset.' };
   }
 
   private async openSession(

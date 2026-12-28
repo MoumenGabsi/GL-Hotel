@@ -59,7 +59,7 @@ export class AuthController {
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     await this.auth.logout(readSessionToken(req));
     res.clearCookie(SESSION_COOKIE, cookieOptions());
-    return { message: 'Déconnecté.' };
+    return { message: 'Logged out.' };
   }
 
   @UseGuards(AuthGuard)

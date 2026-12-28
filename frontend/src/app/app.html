@@ -4,10 +4,10 @@
     <nav class="nav">
       @if (auth.user(); as user) {
         <span class="user">{{ user.nom }} ({{ user.role }})</span>
-        <button type="button" class="logout" (click)="logout()">Déconnexion</button>
+        <button type="button" class="logout" (click)="logout()">Log out</button>
       } @else {
-        <a routerLink="/login">Connexion</a>
-        <a routerLink="/register">Inscription</a>
+        <a routerLink="/login">Sign in</a>
+        <a routerLink="/register">Sign up</a>
       }
     </nav>
   </header>

@@ -11,16 +11,16 @@ import { AuthService } from '../../core/services/auth.service';
       <h1>G-Hotel</h1>
       @if (auth.user(); as user) {
         <p>
-          Connecté en tant que <strong>{{ user.nom }}</strong> ({{ user.email }}) — rôle :
+          Signed in as <strong>{{ user.nom }}</strong> ({{ user.email }}) — role:
           {{ user.role }}
         </p>
-        <button type="button" (click)="logout()">Se déconnecter</button>
+        <button type="button" (click)="logout()">Log out</button>
       } @else {
-        <p>Vous n'êtes pas connecté.</p>
+        <p>You are not signed in.</p>
         <p class="links">
-          <a routerLink="/login">Se connecter</a>
+          <a routerLink="/login">Sign in</a>
           <span> | </span>
-          <a routerLink="/register">Créer un compte</a>
+          <a routerLink="/register">Create an account</a>
         </p>
       }
     </section>

@@ -29,7 +29,7 @@ export class RegisterDto {
 
   @IsString()
   @MinLength(8, {
-    message: 'Le mot de passe doit contenir au moins 8 caractères.',
+    message: 'Password must be at least 8 characters.',
   })
   @MaxLength(128)
   motDePasse!: string;

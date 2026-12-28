@@ -44,9 +44,9 @@ describe('Auth pages', () => {
       { email: 'jean@g-hotel.test' },
       '/api/auth/forgot-password',
     );
-    call.flush({ message: 'Lien généré.' });
+    call.flush({ message: 'Link created.' });
     await fixture.whenStable();
-    expect(page.querySelector('.form-success')?.textContent).toBe('Lien généré.');
+    expect(page.querySelector('.form-success')?.textContent).toBe('Link created.');
     expect(button(page).disabled).toBe(false);
   });
 
@@ -61,9 +61,12 @@ describe('Auth pages', () => {
       },
       '/api/auth/register',
     );
-    call.flush({ message: 'Un compte existe déjà.' }, { status: 409, statusText: 'Conflict' });
+    call.flush(
+      { message: 'This account already exists.' },
+      { status: 409, statusText: 'Conflict' },
+    );
     await fixture.whenStable();
-    expect(page.querySelector('[role=alert]')?.textContent).toBe('Un compte existe déjà.');
+    expect(page.querySelector('[role=alert]')?.textContent).toBe('This account already exists.');
     expect(button(page).disabled).toBe(false);
   });
 
@@ -73,8 +76,8 @@ describe('Auth pages', () => {
       { nouveauMotDePasse: 'motdepasse123' },
       '/api/auth/reset-password',
     );
-    call.flush({ message: 'Lien expiré.' }, { status: 400, statusText: 'Bad Request' });
+    call.flush({ message: 'Link expired.' }, { status: 400, statusText: 'Bad Request' });
     await fixture.whenStable();
-    expect(page.querySelector('[role=alert]')?.textContent).toBe('Lien expiré.');
+    expect(page.querySelector('[role=alert]')?.textContent).toBe('Link expired.');
   });
 });

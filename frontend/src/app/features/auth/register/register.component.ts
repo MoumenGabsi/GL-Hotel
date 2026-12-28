@@ -10,7 +10,7 @@ import { PasswordToggleComponent } from '../shared/password-toggle.component';
   imports: [ReactiveFormsModule, RouterLink, AuthCardComponent, PasswordToggleComponent],
   styleUrl: '../shared/auth-form.scss',
   template: `
-    <app-auth-card heading="Créer un compte" subheading="Réservez votre prochain séjour">
+    <app-auth-card heading="Create Account" subheading="Book your next stay">
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="cl-form-group">
           <input
@@ -18,12 +18,12 @@ import { PasswordToggleComponent } from '../shared/password-toggle.component';
             class="cl-form-control"
             formControlName="nom"
             autocomplete="name"
-            placeholder="Nom"
-            aria-label="Nom"
+            placeholder="Name"
+            aria-label="Name"
           />
         </div>
         @if (form.controls.nom.touched && form.controls.nom.invalid) {
-          <p class="field-error">Le nom est requis.</p>
+          <p class="field-error">Name is required.</p>
         }
 
         <div class="cl-form-group">
@@ -32,12 +32,12 @@ import { PasswordToggleComponent } from '../shared/password-toggle.component';
             class="cl-form-control"
             formControlName="email"
             autocomplete="email"
-            placeholder="E-mail"
-            aria-label="E-mail"
+            placeholder="Email"
+            aria-label="Email"
           />
         </div>
         @if (form.controls.email.touched && form.controls.email.invalid) {
-          <p class="field-error">Adresse e-mail valide requise.</p>
+          <p class="field-error">Enter a valid email address.</p>
         }
 
         <div class="cl-form-group">
@@ -46,12 +46,12 @@ import { PasswordToggleComponent } from '../shared/password-toggle.component';
             class="cl-form-control"
             formControlName="telephone"
             autocomplete="tel"
-            placeholder="Téléphone"
-            aria-label="Téléphone"
+            placeholder="Phone"
+            aria-label="Phone"
           />
         </div>
         @if (form.controls.telephone.touched && form.controls.telephone.invalid) {
-          <p class="field-error">Le téléphone est requis.</p>
+          <p class="field-error">Phone number is required.</p>
         }
 
         <div class="cl-form-group">
@@ -61,16 +61,16 @@ import { PasswordToggleComponent } from '../shared/password-toggle.component';
             class="cl-form-control with-toggle"
             formControlName="motDePasse"
             autocomplete="new-password"
-            placeholder="Mot de passe"
-            aria-label="Mot de passe"
+            placeholder="Password"
+            aria-label="Password"
           />
           <app-password-toggle [field]="password" />
         </div>
         @if (form.controls.motDePasse.touched && form.controls.motDePasse.hasError('required')) {
-          <p class="field-error">Le mot de passe est requis.</p>
+          <p class="field-error">Password is required.</p>
         }
         @if (form.controls.motDePasse.touched && form.controls.motDePasse.hasError('minlength')) {
-          <p class="field-error">Le mot de passe doit contenir au moins 8 caractères.</p>
+          <p class="field-error">Password must be at least 8 characters.</p>
         }
 
         @if (errorMessage()) {
@@ -79,11 +79,11 @@ import { PasswordToggleComponent } from '../shared/password-toggle.component';
 
         <div class="cl-form-group">
           <button type="submit" class="cl-form-control cl-btn" [disabled]="loading()">
-            {{ loading() ? 'Création...' : 'Créer mon compte' }}
+            {{ loading() ? 'Creating...' : 'Create account' }}
           </button>
         </div>
       </form>
-      <p class="card-link">Déjà un compte ? <a routerLink="/login">Se connecter</a></p>
+      <p class="card-link">Already have an account? <a routerLink="/login">Sign in</a></p>
     </app-auth-card>
   `,
 })
@@ -116,7 +116,7 @@ export class RegisterComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(err?.error?.message ?? 'Inscription impossible.');
+        this.errorMessage.set(err?.error?.message ?? 'Something went wrong. Please try again.');
       },
     });
   }

@@ -25,7 +25,9 @@ export class UsersService {
         error instanceof QueryFailedError &&
         (error.driverError as { code?: string }).code === UNIQUE_VIOLATION
       ) {
-        throw new ConflictException('Un compte existe déjà avec cet e-mail.');
+        throw new ConflictException(
+          'An account with this email already exists.',
+        );
       }
       throw error;
     }

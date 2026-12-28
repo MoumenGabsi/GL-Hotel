@@ -9,10 +9,7 @@ import { AuthCardComponent } from '../shared/auth-card.component';
   imports: [ReactiveFormsModule, RouterLink, AuthCardComponent],
   styleUrl: '../shared/auth-form.scss',
   template: `
-    <app-auth-card
-      heading="Mot de passe oublié"
-      subheading="Entrez votre e-mail pour recevoir un lien de réinitialisation"
-    >
+    <app-auth-card heading="Forgot Password" subheading="Enter your email to get a reset link">
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="cl-form-group">
           <input
@@ -20,12 +17,12 @@ import { AuthCardComponent } from '../shared/auth-card.component';
             class="cl-form-control"
             formControlName="email"
             autocomplete="email"
-            placeholder="E-mail"
-            aria-label="E-mail"
+            placeholder="Email"
+            aria-label="Email"
           />
         </div>
         @if (form.controls.email.touched && form.controls.email.invalid) {
-          <p class="field-error">Adresse e-mail valide requise.</p>
+          <p class="field-error">Enter a valid email address.</p>
         }
 
         @if (message()) {
@@ -38,11 +35,11 @@ import { AuthCardComponent } from '../shared/auth-card.component';
 
         <div class="cl-form-group">
           <button type="submit" class="cl-form-control cl-btn" [disabled]="loading()">
-            {{ loading() ? 'Envoi...' : 'Envoyer le lien' }}
+            {{ loading() ? 'Sending...' : 'Send link' }}
           </button>
         </div>
       </form>
-      <p class="card-link"><a routerLink="/login">Retour à la connexion</a></p>
+      <p class="card-link"><a routerLink="/login">Back to sign in</a></p>
     </app-auth-card>
   `,
 })
@@ -73,7 +70,7 @@ export class ForgotPasswordComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(err?.error?.message ?? 'Une erreur est survenue.');
+        this.errorMessage.set(err?.error?.message ?? 'Something went wrong. Please try again.');
       },
     });
   }
