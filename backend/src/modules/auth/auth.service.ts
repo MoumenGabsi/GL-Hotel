@@ -7,7 +7,14 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { createHash, randomBytes } from 'node:crypto';
-import { DataSource, IsNull, LessThan, MoreThan, Repository } from 'typeorm';
+import {
+  DataSource,
+  IsNull,
+  LessThan,
+  MoreThan,
+  Not,
+  Repository,
+} from 'typeorm';
 import { hashPassword, verifyPassword } from '../../common/password.js';
 import {
   PasswordToken,
@@ -88,6 +95,22 @@ export class AuthService {
     if (!token) return;
     await this.sessions.update(
       { tokenHash: hashToken(token), revokedAt: IsNull() },
+      { revokedAt: new Date() },
+    );
+  }
+
+  /** Ends every other session of the account, keeping the current one. */
+  async revokeOtherSessions(
+    userId: number,
+    currentToken: string | undefined,
+  ): Promise<void> {
+    const currentHash = currentToken ? hashToken(currentToken) : undefined;
+    await this.sessions.update(
+      {
+        userId,
+        revokedAt: IsNull(),
+        ...(currentHash && { tokenHash: Not(currentHash) }),
+      },
       { revokedAt: new Date() },
     );
   }

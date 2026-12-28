@@ -1,11 +1,17 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, of, tap } from 'rxjs';
-import { AuthResponse, MessageResponse, User } from '../models/auth.model';
+import {
+  AuthResponse,
+  MessageResponse,
+  ProfileResponse,
+  User,
+} from '../models/auth.model';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly baseUrl = '/api/auth';
+  private readonly profileUrl = '/api/profile';
   private readonly _user = signal<User | null>(null);
   private readonly _loaded = signal(false);
 
@@ -73,6 +79,25 @@ export class AuthService {
         { withCredentials: true },
       )
       .pipe(tap(() => this._user.set(null)));
+  }
+
+  updateProfile(payload: {
+    nom: string;
+    email: string;
+    telephone: string;
+  }): Observable<ProfileResponse> {
+    return this.http
+      .put<ProfileResponse>(this.profileUrl, payload, { withCredentials: true })
+      .pipe(tap((res) => this._user.set(res.user)));
+  }
+
+  changePassword(payload: {
+    ancienMotDePasse: string;
+    nouveauMotDePasse: string;
+  }): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.profileUrl}/password`, payload, {
+      withCredentials: true,
+    });
   }
 
   clearSession(): void {

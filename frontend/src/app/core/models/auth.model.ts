@@ -18,3 +18,5 @@ export interface AuthResponse {
 export interface MessageResponse {
   message: string;
 }
+
+export interface ProfileResponse extends AuthResponse, MessageResponse {}

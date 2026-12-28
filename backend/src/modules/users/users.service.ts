@@ -5,6 +5,10 @@ import { User } from '../../database/entities/index.js';
 
 const UNIQUE_VIOLATION = '23505';
 
+const isUniqueViolation = (error: unknown): boolean =>
+  error instanceof QueryFailedError &&
+  (error.driverError as { code?: string }).code === UNIQUE_VIOLATION;
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -21,10 +25,7 @@ export class UsersService {
     try {
       return await this.users.save(this.users.create(data));
     } catch (error) {
-      if (
-        error instanceof QueryFailedError &&
-        (error.driverError as { code?: string }).code === UNIQUE_VIOLATION
-      ) {
+      if (isUniqueViolation(error)) {
         throw new ConflictException(
           'An account with this email already exists.',
         );
@@ -33,12 +34,45 @@ export class UsersService {
     }
   }
 
-  /** The only query that reads the password hash. */
+  /** Updates the profile of an existing account; email uniqueness is checked by the database. */
+  async update(
+    id: number,
+    data: { name?: string; email?: string; phone?: string },
+  ): Promise<User> {
+    try {
+      const user = await this.users.findOneByOrFail({ id });
+      if (data.name !== undefined) user.name = data.name;
+      if (data.email !== undefined) user.email = data.email;
+      if (data.phone !== undefined) user.phone = data.phone;
+      return await this.users.save(user);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException(
+          'An account with this email already exists.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async updatePassword(id: number, passwordHash: string): Promise<void> {
+    await this.users.update({ id }, { passwordHash });
+  }
+
+  /** Only these queries read the password hash. */
   findForLogin(email: string): Promise<User | null> {
     return this.users
       .createQueryBuilder('user')
       .addSelect('user.passwordHash')
       .where('user.email = :email', { email })
+      .getOne();
+  }
+
+  findByIdWithPassword(id: number): Promise<User | null> {
+    return this.users
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.id = :id', { id })
       .getOne();
   }
 
