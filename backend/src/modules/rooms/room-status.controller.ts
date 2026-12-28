@@ -27,4 +27,10 @@ export class RoomStatusController {
   async markClean(@Param('roomId', ParseIdPipe) roomId: number) {
     return { room: await this.statuses.markClean(roomId) };
   }
+
+  @HttpCode(HttpStatus.OK)
+  @Post(':roomId/to-clean')
+  async markToClean(@Param('roomId', ParseIdPipe) roomId: number) {
+    return { room: await this.statuses.markToClean(roomId) };
+  }
 }

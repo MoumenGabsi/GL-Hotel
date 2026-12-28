@@ -67,10 +67,14 @@ describe('Room statuses (e2e)', () => {
     request(app.getHttpServer())
       .get('/api/room-statuses')
       .set('Cookie', cookie);
-  const clean = (id: number | string, cookie = receptionist) =>
-    request(app.getHttpServer())
-      .post(`/api/room-statuses/${id}/clean`)
-      .set('Cookie', cookie);
+  const mark =
+    (state: 'clean' | 'to-clean') =>
+    (id: number | string, cookie = receptionist) =>
+      request(app.getHttpServer())
+        .post(`/api/room-statuses/${id}/${state}`)
+        .set('Cookie', cookie);
+  const clean = mark('clean');
+  const toClean = mark('to-clean');
   /** Puts room 101 in a state directly, whatever the rules. */
   const given = (status: RoomStatus) =>
     db.manager.update(Room, { id: rooms['101'].id }, { status });
@@ -83,6 +87,8 @@ describe('Room statuses (e2e)', () => {
     await clean(id, '').expect(401);
     await list(client).expect(403);
     await clean(id, client).expect(403);
+    await toClean(id, '').expect(401);
+    await toClean(id, client).expect(403);
     await list(receptionist).expect(200);
     await list(admin).expect(200);
   });
@@ -136,6 +142,49 @@ describe('Room statuses (e2e)', () => {
       expect(await current()).toBe(status);
     },
   );
+
+  it.each(['receptionist', 'admin'])(
+    'lets a %s send a free room back to cleaning',
+    async (role) => {
+      await given(RoomStatus.Free);
+      const { id } = rooms['101'];
+      const { body } = await toClean(
+        id,
+        role === 'admin' ? admin : receptionist,
+      ).expect(200);
+      expect(body.room).toMatchObject({
+        id,
+        number: '101',
+        status: 'to_clean',
+      });
+      expect(await current()).toBe(RoomStatus.ToClean);
+    },
+  );
+
+  it.each([RoomStatus.Occupied, RoomStatus.ToClean])(
+    'refuses to send back to cleaning a room that is %s',
+    async (status) => {
+      await given(status);
+      await toClean(rooms['101'].id).expect(409);
+      expect(await current()).toBe(status);
+    },
+  );
+
+  it('never lets a check-in and a return to cleaning both succeed', async () => {
+    await given(RoomStatus.Free);
+    const { id } = rooms['101'];
+    const [checkIn, back] = await Promise.all([
+      statuses.occupy(db.manager, id).then(
+        () => true,
+        () => false,
+      ),
+      toClean(id).then(({ status }) => status === 200),
+    ]);
+    expect(checkIn).not.toBe(back);
+    expect(await current()).toBe(
+      checkIn ? RoomStatus.Occupied : RoomStatus.ToClean,
+    );
+  });
 
   const changes = {
     occupy: [RoomStatus.Free, RoomStatus.Occupied],
@@ -193,6 +242,7 @@ describe('Room statuses (e2e)', () => {
   it('does not find an unknown or deleted room', async () => {
     await clean(MISSING_ID).expect(404);
     await clean('abc').expect(400);
+    await toClean(MISSING_ID).expect(404);
     await db.manager.update(
       Room,
       { id: rooms['301'].id },

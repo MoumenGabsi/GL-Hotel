@@ -7,13 +7,6 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, type EntityManager, IsNull } from 'typeorm';
 import { Room, RoomStatus } from '../../database/entities/index.js';
 
-/** The only status a room can come from: free, occupied, to clean, then free again. */
-const PREVIOUS: Record<RoomStatus, RoomStatus> = {
-  [RoomStatus.Occupied]: RoomStatus.Free,
-  [RoomStatus.ToClean]: RoomStatus.Occupied,
-  [RoomStatus.Free]: RoomStatus.ToClean,
-};
-
 const LABELS: Record<RoomStatus, string> = {
   [RoomStatus.Free]: 'free',
   [RoomStatus.Occupied]: 'occupied',
@@ -41,17 +34,26 @@ export class RoomStatusService {
 
   /** For the check-in (GH-18), with the manager of the transaction that changes the reservation. */
   occupy(db: EntityManager, roomId: number): Promise<void> {
-    return changeStatus(db, roomId, RoomStatus.Occupied);
+    return changeStatus(db, roomId, RoomStatus.Free, RoomStatus.Occupied);
   }
 
   /** For the check-out (GH-18), with the manager of the transaction that changes the reservation. */
   vacate(db: EntityManager, roomId: number): Promise<void> {
-    return changeStatus(db, roomId, RoomStatus.ToClean);
+    return changeStatus(db, roomId, RoomStatus.Occupied, RoomStatus.ToClean);
   }
 
-  async markClean(roomId: number) {
+  markClean(roomId: number) {
+    return this.changeByHand(roomId, RoomStatus.ToClean, RoomStatus.Free);
+  }
+
+  /** Corrects a room marked clean by mistake, or one that got dirty while free. */
+  markToClean(roomId: number) {
+    return this.changeByHand(roomId, RoomStatus.Free, RoomStatus.ToClean);
+  }
+
+  private async changeByHand(roomId: number, from: RoomStatus, to: RoomStatus) {
     const db = this.dataSource.manager;
-    await changeStatus(db, roomId, RoomStatus.Free);
+    await changeStatus(db, roomId, from, to);
     const room = await db.findOneOrFail(Room, {
       where: { id: roomId },
       relations: { type: true },
@@ -65,20 +67,21 @@ export class RoomStatusService {
 async function changeStatus(
   db: EntityManager,
   id: number,
-  status: RoomStatus,
+  from: RoomStatus,
+  to: RoomStatus,
 ): Promise<void> {
   const { affected } = await db.update(
     Room,
-    { id, status: PREVIOUS[status], deletedAt: IsNull() },
-    { status },
+    { id, status: from, deletedAt: IsNull() },
+    { status: to },
   );
   if (affected) return;
   const room = await db.findOneBy(Room, { id });
   if (!room) throw new NotFoundException('Room not found.');
   throw new ConflictException(
-    room.status === status
-      ? `Room ${room.number} is already ${LABELS[status]}.`
-      : `Room ${room.number} is ${LABELS[room.status]}: it cannot become ${LABELS[status]}.`,
+    room.status === to
+      ? `Room ${room.number} is already ${LABELS[to]}.`
+      : `Room ${room.number} is ${LABELS[room.status]}: it cannot become ${LABELS[to]}.`,
   );
 }
 

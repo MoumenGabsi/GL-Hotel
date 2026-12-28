@@ -50,11 +50,22 @@
                     [small]="true"
                     [disabled]="busyId() !== null"
                     [attr.aria-label]="'Mark room ' + room.number + ' as clean'"
-                    (click)="markClean(room)"
+                    (click)="mark(room, 'clean')"
                   >
                     <app-icon name="check" />{{
                       busyId() === room.id ? 'Saving...' : 'Mark as clean'
                     }}
+                  </button>
+                } @else if (room.status === 'free') {
+                  <button
+                    appButton
+                    type="button"
+                    [small]="true"
+                    [disabled]="busyId() !== null"
+                    [attr.aria-label]="'Send room ' + room.number + ' back to cleaning'"
+                    (click)="mark(room, 'to-clean')"
+                  >
+                    {{ busyId() === room.id ? 'Saving...' : 'Needs cleaning' }}
                   </button>
                 }
               </td>

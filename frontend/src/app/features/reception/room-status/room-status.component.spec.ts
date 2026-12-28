@@ -39,8 +39,10 @@ describe('Room status page', () => {
   const page = () => harness.fixture.nativeElement as HTMLElement;
   const texts = (selector: string) =>
     [...page().querySelectorAll(selector)].map((e) => e.textContent!.trim());
+  const button = (label: string) =>
+    page().querySelector<HTMLElement>(`button[aria-label="${label}"]`);
   const markClean = async () => {
-    page().querySelector<HTMLElement>('tbody button')!.click();
+    button('Mark room 102 as clean')!.click();
     await harness.fixture.whenStable();
     return http.expectOne({ method: 'POST', url: '/api/room-statuses/2/clean' });
   };
@@ -56,8 +58,10 @@ describe('Room status page', () => {
     await flushRooms();
     expect(texts('app-badge')).toEqual(['Free', 'To clean', 'Occupied']);
     expect(texts('.counts dd')).toEqual(['1', '1', '1']);
-    // Only the room waiting to be cleaned can be changed.
-    expect(page().querySelectorAll('tbody button')).toHaveLength(1);
+    // An occupied room only changes with a check-out.
+    expect(texts('tbody tr:nth-child(1) button')).toEqual(['Needs cleaning']);
+    expect(texts('tbody tr:nth-child(2) button')).toEqual(['Mark as clean']);
+    expect(texts('tbody tr:nth-child(3) button')).toEqual([]);
   });
 
   it('frees a cleaned room', async () => {
@@ -67,8 +71,20 @@ describe('Room status page', () => {
     await harness.fixture.whenStable();
     expect(texts('app-badge')).toEqual(['Free', 'Free', 'Occupied']);
     expect(texts('.counts dd')).toEqual(['2', '1', '0']);
-    expect(page().querySelector('tbody button')).toBeNull();
+    expect(button('Mark room 102 as clean')).toBeNull();
     expect(page().querySelector('app-notice')!.textContent).toContain('Room 102 is now free.');
+  });
+
+  it('sends a free room back to cleaning', async () => {
+    await open('receptionist');
+    await flushRooms();
+    button('Send room 101 back to cleaning')!.click();
+    http
+      .expectOne({ method: 'POST', url: '/api/room-statuses/1/to-clean' })
+      .flush({ room: { ...rooms[0], status: 'to_clean' } });
+    await harness.fixture.whenStable();
+    expect(texts('app-badge')).toEqual(['To clean', 'To clean', 'Occupied']);
+    expect(page().querySelector('app-notice')!.textContent).toContain('waiting to be cleaned');
   });
 
   it('shows the real state when a colleague was faster', async () => {

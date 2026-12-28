@@ -12,9 +12,10 @@ export class RoomStatusService {
     return this.http.get<{ rooms: RoomWithStatus[] }>(this.baseUrl).pipe(map((res) => res.rooms));
   }
 
-  markClean(id: number): Observable<RoomWithStatus> {
+  /** 'clean' frees the room; 'to-clean' sends a free one back to cleaning. */
+  mark(id: number, state: 'clean' | 'to-clean'): Observable<RoomWithStatus> {
     return this.http
-      .post<{ room: RoomWithStatus }>(`${this.baseUrl}/${id}/clean`, {})
+      .post<{ room: RoomWithStatus }>(`${this.baseUrl}/${id}/${state}`, {})
       .pipe(map((res) => res.room));
   }
 }

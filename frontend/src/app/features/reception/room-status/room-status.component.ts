@@ -51,7 +51,7 @@ export class RoomStatusComponent {
   protected readonly errorMessage = signal('');
   protected readonly successMessage = signal('');
   protected readonly refreshing = signal(false);
-  /** The room being marked as clean. */
+  /** The room being changed. */
   protected readonly busyId = signal<number | null>(null);
 
   constructor() {
@@ -64,17 +64,21 @@ export class RoomStatusComponent {
     this.load();
   }
 
-  protected markClean(room: RoomWithStatus): void {
+  protected mark(room: RoomWithStatus, state: 'clean' | 'to-clean'): void {
     if (this.busyId() !== null) return;
     this.busyId.set(room.id);
     this.errorMessage.set('');
     this.successMessage.set('');
-    this.statusApi.markClean(room.id).subscribe({
-      next: (cleaned) => {
+    this.statusApi.mark(room.id, state).subscribe({
+      next: (changed) => {
         this.busyId.set(null);
-        this.successMessage.set(`Room ${cleaned.number} is now free.`);
+        this.successMessage.set(
+          state === 'clean'
+            ? `Room ${changed.number} is now free.`
+            : `Room ${changed.number} is waiting to be cleaned.`,
+        );
         this.rooms.update(
-          (rooms) => rooms?.map((other) => (other.id === cleaned.id ? cleaned : other)) ?? null,
+          (rooms) => rooms?.map((other) => (other.id === changed.id ? changed : other)) ?? null,
         );
       },
       error: (error: HttpErrorResponse) => {

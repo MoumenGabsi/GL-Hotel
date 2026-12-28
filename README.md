@@ -139,10 +139,11 @@ For receptionists and administrators, on `/reception/rooms`. Clients never recei
 | Request | Body |
 | --- | --- |
 | `GET /api/room-statuses` | |
-| `POST /api/room-statuses/:roomId/clean` | |
+| `POST /api/room-statuses/:roomId/clean`, `POST /api/room-statuses/:roomId/to-clean` | |
 
 - A room only goes from free to occupied (check-in), to waiting to be cleaned (check-out), then to free again
-  (staff). Anything else is refused (409).
+  (staff). Staff can also send a free room back to cleaning, after a mistake or a visit. Anything else is
+  refused (409).
 - GH-18: import `RoomsModule` and call `RoomStatusService.occupy(db, roomId)` or `vacate(db, roomId)` with the
   manager of the transaction that changes the reservation, so both succeed or neither does.
 - The status is the state right now. Never use it to know if a room is available on given dates (GH-12): only the
