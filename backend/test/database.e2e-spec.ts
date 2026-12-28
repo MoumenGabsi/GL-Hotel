@@ -1,8 +1,4 @@
-import { randomBytes } from 'node:crypto';
-import { existsSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
-import { DataSource, type MigrationInterface } from 'typeorm';
-import { databaseOptions } from '../src/config/database.config.js';
+import type { DataSource } from 'typeorm';
 import {
   Invoice,
   Reservation,
@@ -13,56 +9,20 @@ import {
   User,
 } from '../src/database/entities/index.js';
 import { seed } from '../src/database/seed.js';
+import { createTestDatabase } from './test-database.js';
 
-if (existsSync('.env')) process.loadEnvFile('.env');
-
-type MigrationClass = new () => MigrationInterface;
-
-async function loadMigrations(): Promise<MigrationClass[]> {
-  const folder = join(import.meta.dirname, '../src/database/migrations');
-  const names = readdirSync(folder).map((file) => basename(file, '.ts'));
-  const modules = await Promise.all(
-    names.map(
-      (name) =>
-        import(`../src/database/migrations/${name}.ts`) as Promise<
-          Record<string, MigrationClass>
-        >,
-    ),
-  );
-  return modules.flatMap((module) => Object.values(module));
-}
-
-// Runs in its own database, dropped at the end: development data is untouched.
 describe('Database schema (e2e)', () => {
-  const name = `g_hotel_test_${randomBytes(6).toString('hex')}`;
-  let admin: DataSource;
   let db: DataSource;
+  let drop: () => Promise<void>;
   let room: Room;
   let user: User;
   let counter = 0;
 
   beforeAll(async () => {
-    admin = await new DataSource({
-      ...databaseOptions(),
-      entities: [],
-      migrations: [],
-    }).initialize();
-    await admin.query(`CREATE DATABASE ${name}`);
-    db = await new DataSource({
-      ...databaseOptions(),
-      database: name,
-      migrations: await loadMigrations(),
-    }).initialize();
-    await db.runMigrations();
+    ({ db, drop } = await createTestDatabase());
   });
 
-  afterAll(async () => {
-    if (db?.isInitialized) await db.destroy();
-    if (admin?.isInitialized) {
-      await admin.query(`DROP DATABASE IF EXISTS ${name}`);
-      await admin.destroy();
-    }
-  });
+  afterAll(() => drop?.());
 
   beforeEach(async () => {
     counter += 1;
