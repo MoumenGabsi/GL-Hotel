@@ -1,12 +1,15 @@
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Reservation, STATUS_LABELS } from '../../../core/models/reservation.model';
 import { ReservationsService } from '../../../core/services/reservations.service';
+import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
+import { formatDateTime } from '../../../shared/hotel-date';
 import { serverMessage } from '../../../shared/server-message';
 import {
   BadgeComponent,
+  ButtonComponent,
   LoadingComponent,
   NoticeComponent,
   PageHeaderComponent,
@@ -18,7 +21,10 @@ import { StaySummaryComponent } from '../stay-summary.component';
 @Component({
   selector: 'app-reservation-detail',
   imports: [
+    RouterLink,
+    ConfirmDialogComponent,
     BadgeComponent,
+    ButtonComponent,
     LoadingComponent,
     NoticeComponent,
     PageHeaderComponent,
@@ -41,7 +47,33 @@ import { StaySummaryComponent } from '../stay-summary.component';
       </app-page-header>
       <app-panel>
         <app-stay-summary [stay]="found" />
+        @if (found.canChange) {
+          <p class="terms">
+            You can change or cancel until {{ formatDateTime(found.changeableUntil) }}.
+          </p>
+          <div class="actions">
+            <a appButton [routerLink]="['/reservations', found.id, 'edit']">Change reservation</a>
+            <button appButton variant="danger" type="button" class="cancel" (click)="askToCancel()">
+              Cancel reservation
+            </button>
+          </div>
+        } @else if (found.status === 'confirmed') {
+          <p class="terms">This reservation can no longer be changed or cancelled.</p>
+        }
       </app-panel>
+      @if (cancelling()) {
+        <app-confirm-dialog
+          heading="Cancel this reservation?"
+          message="The room will be offered to other guests. This cannot be undone."
+          confirmLabel="Cancel reservation"
+          busyLabel="Cancelling..."
+          dismissLabel="Keep it"
+          [busy]="saving()"
+          [error]="cancelError()"
+          (confirmed)="cancel()"
+          (cancelled)="cancelling.set(false)"
+        />
+      }
     } @else if (!errorMessage()) {
       <app-loading label="Loading your reservation..." />
     }
@@ -52,6 +84,11 @@ export class ReservationDetailComponent {
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
   protected readonly statusLabels = STATUS_LABELS;
+  protected readonly formatDateTime = formatDateTime;
+  /** Whether the client is being asked to confirm. */
+  protected readonly cancelling = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly cancelError = signal('');
   protected readonly reservation = signal<Reservation | null>(null);
   protected readonly errorMessage = signal('');
   protected readonly successMessage = signal(
@@ -62,6 +99,30 @@ export class ReservationDetailComponent {
     this.reservationsApi.get(this.id).subscribe({
       next: (reservation) => this.reservation.set(reservation),
       error: (error: HttpErrorResponse) => this.errorMessage.set(serverMessage(error)),
+    });
+  }
+
+  protected askToCancel(): void {
+    this.successMessage.set('');
+    this.cancelError.set('');
+    this.cancelling.set(true);
+  }
+
+  protected cancel(): void {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.cancelError.set('');
+    this.reservationsApi.cancel(this.id).subscribe({
+      next: (reservation) => {
+        this.saving.set(false);
+        this.cancelling.set(false);
+        this.reservation.set(reservation);
+        this.successMessage.set('Your reservation is cancelled.');
+      },
+      error: (error: HttpErrorResponse) => {
+        this.saving.set(false);
+        this.cancelError.set(serverMessage(error));
+      },
     });
   }
 }

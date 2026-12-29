@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Quote, Stay } from '../../../core/models/reservation.model';
 import { ReservationsService } from '../../../core/services/reservations.service';
+import { formatDateTime } from '../../../shared/hotel-date';
 import { serverMessage } from '../../../shared/server-message';
 import {
   ButtonComponent,
@@ -34,6 +35,7 @@ import { StaySummaryComponent } from '../stay-summary.component';
     @if (quote(); as stay) {
       <app-panel>
         <app-stay-summary [stay]="stay" />
+        <p class="terms">{{ terms(stay) }}</p>
         <div class="actions">
           <button
             appButton
@@ -76,6 +78,12 @@ export class BookComponent {
 
   constructor() {
     this.load();
+  }
+
+  protected terms({ changeableUntil }: Quote): string {
+    return new Date(changeableUntil) > new Date()
+      ? `You can change or cancel until ${formatDateTime(changeableUntil)}.`
+      : 'This stay is too soon to be changed or cancelled once booked.';
   }
 
   protected confirm({ totalMillimes }: Quote): void {

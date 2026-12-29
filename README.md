@@ -176,11 +176,19 @@ the stay before confirming it, then to `/reservations/:id`.
 | `GET /api/reservations/quote` | `roomId`, `checkIn`, `checkOut`, `guests` |
 | `POST /api/reservations` | the same, and `expectedTotalMillimes`: the total the client saw |
 | `GET /api/reservations/:id` | |
+| `GET /api/reservations/:id/options` | `checkIn`, `checkOut`, `guests`: the rooms it can move to |
+| `PUT /api/reservations/:id` | as for `POST` |
+| `POST /api/reservations/:id/cancel` | |
 
 - The server works out the price. If it is not `expectedTotalMillimes` any more, nothing is booked (409).
 - The room is locked while its dates are checked, so only one of several simultaneous bookings succeeds (409).
 - The confirmation e-mail is printed in the backend logs in development. No e-mail service is set up yet: connect
   it in `MailService`.
+- A client can change or cancel up to `CANCELLATION_DEADLINE_HOURS` (48 by default, see `backend/.env.example`)
+  before midnight, in Tunis, at the start of the arrival day, and never once checked in (409).
+- Other dates or another room are priced again, every night, at today's prices and promotions. Changing only the
+  number of guests keeps the frozen price.
+- A cancelled reservation frees its dates, sends an e-mail and stays in the database.
 - GH-17: import `ReservationsModule` and call `ReservationsService.book` with `customer` (`{ userId }`, or
   `{ guestName, guestPhone }`), `source` and `createdById`. All the rules are inside.
 

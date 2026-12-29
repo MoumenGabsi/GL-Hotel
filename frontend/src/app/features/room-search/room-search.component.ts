@@ -15,6 +15,12 @@ import { addDays, formatDate, hotelToday, nightCount } from '../../shared/hotel-
 import { formatTnd, toMillimes } from '../../shared/money';
 import { serverMessage } from '../../shared/server-message';
 import {
+  ARRIVAL_ERRORS,
+  arrivalValidators,
+  guestsValidators,
+  validStay,
+} from '../../shared/stay-validators';
+import {
   ButtonComponent,
   CheckboxGroupComponent,
   EmptyStateComponent,
@@ -27,17 +33,6 @@ import {
   PriceComponent,
   fieldError,
 } from '../../shared/ui';
-
-// The server checks the same limits.
-const MAX_NIGHTS = 30;
-
-const validStay = (form: AbstractControl) => {
-  const { checkIn, checkOut } = form.value as { checkIn: string; checkOut: string };
-  if (!checkIn || !checkOut) return null;
-  const nights = nightCount(checkIn, checkOut);
-  if (nights < 1) return { stay: 'Departure must be after arrival.' };
-  return nights > MAX_NIGHTS ? { stay: `A stay can last at most ${MAX_NIGHTS} nights.` } : null;
-};
 
 // Unlike the price of a room, a limit can be left empty, or 0.
 const priceLimit = [
@@ -82,6 +77,7 @@ export class RoomSearchComponent {
 
   protected readonly auth = inject(AuthService);
   protected readonly today = hotelToday();
+  protected readonly arrivalErrors = ARRIVAL_ERRORS;
   protected readonly fieldError = fieldError;
   protected readonly searching = signal(false);
   protected readonly errorMessage = signal('');
@@ -110,18 +106,9 @@ export class RoomSearchComponent {
 
   protected readonly form = inject(FormBuilder).group(
     {
-      checkIn: [
-        '',
-        [
-          Validators.required,
-          ({ value }: AbstractControl<string>) => (value < this.today ? { past: true } : null),
-        ],
-      ],
+      checkIn: ['', arrivalValidators],
       checkOut: ['', Validators.required],
-      guests: [
-        1 as number | null,
-        [Validators.required, Validators.min(1), Validators.max(100), Validators.pattern(/^\d+$/)],
-      ],
+      guests: [1 as number | null, guestsValidators],
     },
     { validators: validStay },
   );

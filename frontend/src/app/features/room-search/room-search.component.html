@@ -8,12 +8,7 @@
     <app-field
       label="Arrival"
       controlId="check-in"
-      [error]="
-        fieldError(form.controls.checkIn, {
-          required: 'Arrival is required.',
-          past: 'Arrival cannot be in the past.',
-        })
-      "
+      [error]="fieldError(form.controls.checkIn, arrivalErrors)"
     >
       <input id="check-in" type="date" formControlName="checkIn" [min]="today" />
     </app-field>

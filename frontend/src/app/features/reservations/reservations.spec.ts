@@ -16,8 +16,22 @@ const quote = {
   ],
   totalMillimes: 285_000,
   usualTotalMillimes: 300_000,
+  changeableUntil: '2040-02-25T23:00:00.000Z',
 };
-const reservation = { ...quote, id: 3, number: 'DL-TEST2345', status: 'confirmed' };
+const reservation = {
+  ...quote,
+  id: 3,
+  number: 'DL-TEST2345',
+  status: 'confirmed',
+  canChange: true,
+};
+const option = (id: number, number: string, totalMillimes: number) => ({
+  id,
+  number,
+  type: { id: 2, name: 'Double' },
+  capacity: 2,
+  stay: { totalMillimes, usualTotalMillimes: 300_000 },
+});
 const QUERY = 'checkIn=2040-02-28&checkOut=2040-03-01&guests=2';
 const QUOTE = `/api/reservations/quote?roomId=7&${QUERY}`;
 
@@ -62,6 +76,8 @@ describe('Reservation pages', () => {
     expect(page().querySelectorAll('tbody tr')).toHaveLength(2);
     expect(page().querySelector('.total')!.textContent).toContain('Total for 2 nights');
     expect(page().querySelector('.total strong')!.textContent).toBe('285.000 TND');
+    // In the hotel's time.
+    expect(page().querySelector('.terms')!.textContent).toContain('until 26 Feb 2040, 00:00');
 
     await click('.confirm');
     const { request } = http.expectOne('/api/reservations');
@@ -95,6 +111,67 @@ describe('Reservation pages', () => {
     await flush(QUOTE, { quote: { ...quote, totalMillimes: 300_000 } });
     expect(page().querySelector('app-notice')!.textContent).toContain('The price has changed.');
     expect(page().querySelector('.total')!.textContent).toContain('300.000 TND');
+  });
+
+  it('cancel a reservation after asking', async () => {
+    await open('/reservations/3');
+    await flush('/api/reservations/3', { reservation });
+    await click('.cancel');
+    http.expectNone('/api/reservations/3/cancel');
+    await click('app-confirm-dialog button.solid');
+    await flush('/api/reservations/3/cancel', {
+      reservation: { ...reservation, status: 'cancelled', canChange: false },
+    });
+    expect(page().textContent).toContain('Your reservation is cancelled.');
+    expect(page().querySelector('app-badge')!.textContent).toBe('Cancelled');
+    expect(page().querySelector('.cancel')).toBeNull();
+  });
+
+  it('offer nothing to change once it is too late', async () => {
+    await open('/reservations/3');
+    await flush('/api/reservations/3', { reservation: { ...reservation, canChange: false } });
+    expect(page().textContent).toContain('can no longer be changed or cancelled');
+    expect(page().querySelector('app-panel a, app-panel button')).toBeNull();
+  });
+
+  it('move a reservation to another room at the new total', async () => {
+    await open('/reservations/3/edit');
+    await flush('/api/reservations/3', { reservation });
+    await flush(`/api/reservations/3/options?${QUERY}`, {
+      rooms: [option(7, '201', 285_000), option(8, '202', 330_000)],
+    });
+    // Its own room on its own dates cannot be chosen.
+    expect(page().querySelectorAll('.choose')).toHaveLength(1);
+    await click('.choose');
+    expect(page().querySelector('app-confirm-dialog')!.textContent).toContain(
+      '330.000 TND instead of 285.000 TND',
+    );
+    await click('app-confirm-dialog button.solid');
+    const { request } = http.expectOne('/api/reservations/3');
+    expect(request.method).toBe('PUT');
+    expect(request.body).toEqual({
+      roomId: 8,
+      checkIn: '2040-02-28',
+      checkOut: '2040-03-01',
+      guests: 2,
+      expectedTotalMillimes: 330_000,
+    });
+  });
+
+  it('show the rooms again when the chosen one was taken', async () => {
+    await open('/reservations/3/edit');
+    await flush('/api/reservations/3', { reservation });
+    const OPTIONS = `/api/reservations/3/options?${QUERY}`;
+    await flush(OPTIONS, { rooms: [option(8, '202', 330_000)] });
+    await click('.choose');
+    await click('app-confirm-dialog button.solid');
+    http
+      .expectOne('/api/reservations/3')
+      .flush({ message: 'No longer available.' }, { status: 409, statusText: 'Conflict' });
+    await flush(OPTIONS, { rooms: [] });
+    expect(page().querySelector('app-confirm-dialog')).toBeNull();
+    expect(page().textContent).toContain('No longer available.');
+    expect(page().textContent).toContain('No room is available for this stay.');
   });
 
   it('say so when the room is taken', async () => {
