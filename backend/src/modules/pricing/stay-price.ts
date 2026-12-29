@@ -14,7 +14,10 @@ export interface NightPrice {
 
 export interface StayPrice {
   nights: NightPrice[];
+  /** What the client pays. */
   totalMillimes: number;
+  /** Without promotions. */
+  usualTotalMillimes: number;
 }
 
 export type Discount = Pick<Promotion, 'discountType' | 'discountValue'>;
@@ -70,5 +73,9 @@ export function priceStay(
   return {
     nights: priced,
     totalMillimes: priced.reduce((sum, night) => sum + night.priceMillimes, 0),
+    usualTotalMillimes: priced.reduce(
+      (sum, night) => sum + night.basePriceMillimes,
+      0,
+    ),
   };
 }

@@ -22,6 +22,15 @@ const RISE_MS = 1800;
                 <a appButton variant="primary" routerLink="/admin/rooms">Manage rooms</a>
                 <a appButton routerLink="/admin/rooms/new">Add a room</a>
               </div>
+            } @else if (user.role === 'receptionist') {
+              <div class="actions">
+                <a appButton variant="primary" routerLink="/reception/rooms">See room status</a>
+                <a appButton routerLink="/rooms">Find a room</a>
+              </div>
+            } @else {
+              <div class="actions">
+                <a appButton variant="primary" routerLink="/rooms">Find a room</a>
+              </div>
             }
           </div>
           <app-moon [phase]="phase()" />

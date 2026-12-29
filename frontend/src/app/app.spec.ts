@@ -9,7 +9,7 @@ describe('App', () => {
   const user = { id: 1, nom: 'Jean', email: 'jean@g-hotel.test', role: 'client' };
 
   /** Opens a page; the first thing the app asks is who is logged in. */
-  async function open(url: string, loggedIn: boolean) {
+  async function open(url: string, loggedIn: boolean, role = 'client') {
     TestBed.configureTestingModule({
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     });
@@ -18,7 +18,7 @@ describe('App', () => {
     const navigation = router.navigateByUrl(url);
     const http = TestBed.inject(HttpTestingController);
     const me = await vi.waitFor(() => http.expectOne('/api/auth/me'));
-    if (loggedIn) me.flush({ user });
+    if (loggedIn) me.flush({ user: { ...user, role } });
     else me.flush({}, { status: 401, statusText: 'Unauthorized' });
     await navigation;
     await fixture.whenStable();
@@ -37,5 +37,28 @@ describe('App', () => {
     const { router, page } = await open('/login', true);
     expect(router.url).toBe('/');
     expect(page.querySelector('.topbar .logout')).not.toBeNull();
+  });
+
+  it.each([
+    ['client', ['Search', 'Profile']],
+    ['receptionist', ['Search', 'Room status', 'Profile']],
+    [
+      'admin',
+      [
+        'Search',
+        'Room status',
+        'Rooms',
+        'Amenities',
+        'Prices',
+        'Promotions',
+        'Staff',
+        'Users',
+        'Profile',
+      ],
+    ],
+  ])('shows a %s only their own menu', async (role, links) => {
+    const { page } = await open('/', true, role);
+    const shown = [...page.querySelectorAll('.nav .link')].map((link) => link.textContent);
+    expect(shown).toEqual(links);
   });
 });

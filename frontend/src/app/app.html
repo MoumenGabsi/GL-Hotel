@@ -5,6 +5,10 @@
     </a>
     <nav class="nav" aria-label="Main">
       @if (auth.user(); as user) {
+        <a class="link" routerLink="/rooms" routerLinkActive="current">Search</a>
+        @if (user.role !== 'client') {
+          <a class="link" routerLink="/reception/rooms" routerLinkActive="current">Room status</a>
+        }
         @if (user.role === 'admin') {
           <a class="link" routerLink="/admin/rooms" routerLinkActive="current">Rooms</a>
           <a class="link" routerLink="/admin/amenities" routerLinkActive="current">Amenities</a>

@@ -18,6 +18,7 @@ Put `class="tone-night"` on a container to make it, and every component inside, 
 | `<app-table>` | Around a native `<table>`; rows stack on phones |
 | `<app-photo>` | Photo cropped to 3:2, with a placeholder |
 | `<app-price>` | Price in dinars, with the usual one crossed out during a promotion |
+| `<app-badge>` | A short state: `tone` is `neutral`, `success` or `attention` |
 | `<app-loading>`, `<app-empty-state>` | While a list loads, and when it is empty |
 | `<app-moon>`, `moonPhase(date)` | The moon at a given phase |
 | `<app-icon>` | Line icons; add new ones to `ICONS` |

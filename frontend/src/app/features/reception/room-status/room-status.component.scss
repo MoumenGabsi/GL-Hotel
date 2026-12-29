@@ -1,0 +1,41 @@
+:host {
+  display: block;
+  width: 100%;
+  max-width: calc(var(--page-width) + 2 * var(--page-gutter));
+  margin: 0 auto;
+  padding: 2.5rem var(--page-gutter) 4rem;
+}
+
+app-notice {
+  margin-bottom: 1.25rem;
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.5rem;
+  margin: 0 0 1.25rem;
+
+  div {
+    display: flex;
+    // The number comes first on screen, its name first when read aloud.
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  dt {
+    color: var(--text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+  }
+}
+
+.number {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}

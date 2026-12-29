@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard, guestGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard, guestGuard, receptionGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -8,6 +8,13 @@ export const routes: Routes = [
     title: 'Hotel Del Luna',
     canActivate: [authGuard],
     loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
+  },
+  {
+    path: 'rooms',
+    title: 'Hotel Del Luna | Find a room',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/room-search/room-search.component').then((m) => m.RoomSearchComponent),
   },
   {
     path: 'profile',
@@ -139,6 +146,15 @@ export const routes: Routes = [
     title: 'Hotel Del Luna | Staff accounts',
     loadComponent: () =>
       import('./features/admin/staff/staff-page.component').then((m) => m.StaffPageComponent),
+  },
+  {
+    path: 'reception/rooms',
+    title: 'Hotel Del Luna | Room status',
+    canActivate: [receptionGuard],
+    loadComponent: () =>
+      import('./features/reception/room-status/room-status.component').then(
+        (m) => m.RoomStatusComponent,
+      ),
   },
   { path: '**', redirectTo: '' },
 ];

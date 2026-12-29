@@ -6,3 +6,15 @@ const readable = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZon
 
 /** 2027-06-05 → "5 Jun 2027" */
 export const formatDate = (date: string): string => readable.format(new Date(`${date}T00:00:00Z`));
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// In UTC, where every day lasts 24 hours.
+const utc = (date: string): number => Date.parse(`${date}T00:00:00Z`);
+
+export const addDays = (date: string, days: number): string =>
+  new Date(utc(date) + days * DAY_MS).toISOString().slice(0, 10);
+
+/** Nights between two days; 0 or less when they are in the wrong order. */
+export const nightCount = (checkIn: string, checkOut: string): number =>
+  (utc(checkOut) - utc(checkIn)) / DAY_MS;

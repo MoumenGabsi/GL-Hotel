@@ -6,6 +6,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { databaseOptions } from './config/database.config.js';
 import { AmenitiesModule } from './modules/amenities/amenities.module.js';
+import { AvailabilityModule } from './modules/availability/availability.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { PricingModule } from './modules/pricing/pricing.module.js';
 import { ProfileModule } from './modules/profile/profile.module.js';
@@ -31,6 +32,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     AmenitiesModule,
     AuthModule,
+    AvailabilityModule,
     PricingModule,
     ProfileModule,
     PromotionsModule,
