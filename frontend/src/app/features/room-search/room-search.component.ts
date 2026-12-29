@@ -2,12 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, forkJoin, map, merge, switchMap } from 'rxjs';
 import { Amenity } from '../../core/models/amenity.model';
 import { AvailableRoom, RoomFilters, StaySearch } from '../../core/models/availability.model';
 import { RoomType } from '../../core/models/room.model';
 import { AmenitiesService } from '../../core/services/amenities.service';
+import { AuthService } from '../../core/services/auth.service';
 import { AvailabilityService } from '../../core/services/availability.service';
 import { RoomsService } from '../../core/services/rooms.service';
 import { addDays, formatDate, hotelToday, nightCount } from '../../shared/hotel-date';
@@ -55,6 +56,7 @@ const validRange = (form: AbstractControl) => {
   selector: 'app-room-search',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     ButtonComponent,
     CheckboxGroupComponent,
     EmptyStateComponent,
@@ -78,6 +80,7 @@ export class RoomSearchComponent {
   /** The same dates searched again: the URL does not change, so the router says nothing. */
   private readonly again = new Subject<void>();
 
+  protected readonly auth = inject(AuthService);
   protected readonly today = hotelToday();
   protected readonly fieldError = fieldError;
   protected readonly searching = signal(false);

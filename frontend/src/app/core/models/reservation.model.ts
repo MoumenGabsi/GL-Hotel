@@ -1,0 +1,38 @@
+import { StaySearch } from './availability.model';
+import { RoomType } from './room.model';
+
+export interface Stay extends StaySearch {
+  roomId: number;
+}
+
+export interface StayNight {
+  /** YYYY-MM-DD */
+  night: string;
+  /** Before promotion. */
+  basePriceMillimes: number;
+  priceMillimes: number;
+}
+
+/** What a stay costs, before it is booked. */
+export interface Quote extends StaySearch {
+  room: { id: number; number: string; type: RoomType };
+  nights: StayNight[];
+  totalMillimes: number;
+  /** Without promotions. */
+  usualTotalMillimes: number;
+}
+
+export type ReservationStatus = 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled';
+
+export interface Reservation extends Quote {
+  id: number;
+  number: string;
+  status: ReservationStatus;
+}
+
+export const STATUS_LABELS: Record<ReservationStatus, string> = {
+  confirmed: 'Confirmed',
+  checked_in: 'Checked in',
+  checked_out: 'Completed',
+  cancelled: 'Cancelled',
+};

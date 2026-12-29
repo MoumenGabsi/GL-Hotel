@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, type EntityManager, MoreThanOrEqual } from 'typeorm';
+import { DataSource, MoreThanOrEqual } from 'typeorm';
 import {
   databaseRefusal,
   FOREIGN_KEY_VIOLATION,
@@ -21,6 +21,7 @@ import {
 } from '../../database/entities/index.js';
 import { PricingService } from '../pricing/pricing.service.js';
 import type { CreateRoomDto, UpdateRoomDto } from './dto/room.dto.js';
+import { lockRoom } from './lock-room.js';
 import { PhotoStorage } from './photo-storage.service.js';
 import { toRoomView } from './room-view.js';
 
@@ -179,16 +180,6 @@ export class RoomsService {
 
 const roomNotFound = () => new NotFoundException('Room not found.');
 const photoNotFound = () => new NotFoundException('Photo not found.');
-
-/** Until the transaction ends, nobody else can change, delete or book the room. */
-async function lockRoom(db: EntityManager, id: number): Promise<Room> {
-  const room = await db.findOne(Room, {
-    where: { id },
-    lock: { mode: 'pessimistic_write' },
-  });
-  if (!room) throw roomNotFound();
-  return room;
-}
 
 /** Names the amenities as TypeORM expects; without a list, they are left alone. */
 function withAmenities({ amenityIds, ...columns }: UpdateRoomDto) {

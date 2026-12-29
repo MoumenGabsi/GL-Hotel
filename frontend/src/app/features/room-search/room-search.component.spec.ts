@@ -97,6 +97,9 @@ describe('Room search page', () => {
     for (const part of ['Double, room 201', 'Up to 2 guests', 'Wi-Fi', 'for 3 nights']) {
       expect(text).toContain(part);
     }
+    expect(page().querySelector('.book')!.getAttribute('href')).toBe(
+      '/book/7?checkIn=2040-02-27&checkOut=2040-03-01&guests=2',
+    );
     expect(page().querySelector('app-price s')!.textContent).toBe('450.000 TND');
     expect(page().querySelector('app-price strong')!.textContent).toBe('405.000 TND');
   });

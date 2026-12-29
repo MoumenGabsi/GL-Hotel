@@ -103,6 +103,17 @@
             <app-price [usual]="room.stay.usualTotalMillimes" [offer]="offer(room)" />
             <p class="muted">for {{ nights() }}</p>
             <p class="muted">{{ perNight(room) }} per night on average</p>
+            @if (auth.user()?.role === 'client') {
+              <a
+                appButton
+                variant="primary"
+                class="book"
+                [routerLink]="['/book', room.id]"
+                [queryParams]="found.search"
+                [attr.aria-label]="'Book room ' + room.number"
+                >Book</a
+              >
+            }
           </div>
         </li>
       }

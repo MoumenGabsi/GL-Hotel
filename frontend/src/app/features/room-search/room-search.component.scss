@@ -119,6 +119,10 @@ app-loading {
   align-self: end;
   text-align: right;
 
+  .book {
+    margin-top: 0.75rem;
+  }
+
   app-price {
     font-size: var(--text-xl);
   }
