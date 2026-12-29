@@ -11,6 +11,7 @@ import {
   databaseRefusal,
   EXCLUSION_VIOLATION,
 } from '../../common/database-error.js';
+import { hotelToday } from '../../common/hotel-date.js';
 import {
   Reservation,
   ReservationNight,
@@ -26,6 +27,7 @@ import type { StayPrice } from '../pricing/stay-price.js';
 import { lockRoom } from '../rooms/lock-room.js';
 import { changeDeadline } from './change-deadline.js';
 import type { ConfirmStayDto, StayDto } from './dto/reservation.dto.js';
+import { type HistoryGroup, historyGroup } from './history.js';
 import { newReservationNumber } from './reservation-number.js';
 import { canChange, toReservationView } from './reservation-view.js';
 
@@ -126,6 +128,29 @@ export class ReservationsService {
   /** Not found also when it belongs to somebody else. */
   findOne(userId: number, id: number) {
     return this.findView(this.dataSource.manager, id, userId);
+  }
+
+  /** The client's reservations: the next stay first, then the most recent ones. */
+  async findHistory(userId: number) {
+    const reservations = await this.dataSource.manager.find(Reservation, {
+      where: { userId },
+      relations: { nights: true, room: { type: true } },
+      order: { checkIn: 'DESC', id: 'DESC' },
+      // Past stays keep their room, even deleted.
+      withDeleted: true,
+    });
+    const today = hotelToday();
+    const group = (name: HistoryGroup) =>
+      reservations
+        .filter((reservation) => historyGroup(reservation, today) === name)
+        .map((reservation) =>
+          toReservationView(reservation, this.deadlineHours),
+        );
+    return {
+      upcoming: group('upcoming').reverse(),
+      past: group('past'),
+      cancelled: group('cancelled'),
+    };
   }
 
   /** The rooms a reservation can move to on given dates, its own included, with the new total. */

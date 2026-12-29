@@ -169,10 +169,11 @@ Any logged-in user can search, on `/rooms`.
 ## Reservations
 
 For clients only, and each one sees only their own. `/rooms` leads to `/book/:roomId`, where the client checks
-the stay before confirming it, then to `/reservations/:id`.
+the stay before confirming it, then to `/reservations/:id`. `/reservations` lists them all.
 
 | Request | Body or query |
 | --- | --- |
+| `GET /api/reservations` | |
 | `GET /api/reservations/quote` | `roomId`, `checkIn`, `checkOut`, `guests` |
 | `POST /api/reservations` | the same, and `expectedTotalMillimes`: the total the client saw |
 | `GET /api/reservations/:id` | |
@@ -180,6 +181,8 @@ the stay before confirming it, then to `/reservations/:id`.
 | `PUT /api/reservations/:id` | as for `POST` |
 | `POST /api/reservations/:id/cancel` | |
 
+- The list has three groups: `upcoming`, with the current stays, `past` and `cancelled`. A guest who has not
+  checked out is always in the first. A confirmed stay nobody came for ends up in the second.
 - The server works out the price. If it is not `expectedTotalMillimes` any more, nothing is booked (409).
 - The room is locked while its dates are checked, so only one of several simultaneous bookings succeeds (409).
 - The confirmation e-mail is printed in the backend logs in development. No e-mail service is set up yet: connect

@@ -36,7 +36,7 @@ import { StaySummaryComponent } from '../stay-summary.component';
       <app-panel>
         <app-stay-summary [stay]="stay" />
         <p class="terms">{{ terms(stay) }}</p>
-        <div class="actions">
+        <div class="page-actions">
           <button
             appButton
             variant="primary"

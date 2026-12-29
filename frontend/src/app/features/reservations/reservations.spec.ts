@@ -174,6 +174,41 @@ describe('Reservation pages', () => {
     expect(page().textContent).toContain('No room is available for this stay.');
   });
 
+  it('list the reservations by group, with links to change those that can be', async () => {
+    await open('/reservations');
+    await flush('/api/reservations', {
+      upcoming: [reservation, { ...reservation, id: 4, status: 'checked_in', canChange: false }],
+      past: [],
+      cancelled: [{ ...reservation, id: 5, status: 'cancelled', canChange: false }],
+    });
+    const group = (id: string) => page().querySelector(`#${id}`)!;
+    const links = (id: string) =>
+      [...group(id).querySelectorAll('.actions a')].map((link) => link.getAttribute('href'));
+    expect(links('upcoming')).toEqual([
+      '/reservations/3',
+      '/reservations/3/edit',
+      '/reservations/4',
+    ]);
+    expect(group('past').textContent).toContain('No past stay.');
+    expect(links('cancelled')).toEqual(['/reservations/5']);
+    const row = group('upcoming').querySelector('tbody tr')!.textContent;
+    for (const part of [
+      'DL-TEST2345',
+      '28 Feb 2040 to 1 Mar 2040',
+      'Double, room 201',
+      'Confirmed',
+      '285.000 TND',
+    ]) {
+      expect(row).toContain(part);
+    }
+  });
+
+  it('say when there is no reservation at all', async () => {
+    await open('/reservations');
+    await flush('/api/reservations', { upcoming: [], past: [], cancelled: [] });
+    expect(page().textContent).toContain('You have no reservations yet.');
+  });
+
   it('say so when the room is taken', async () => {
     await open(`/book/7?${QUERY}`);
     http

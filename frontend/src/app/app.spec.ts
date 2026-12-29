@@ -40,7 +40,7 @@ describe('App', () => {
   });
 
   it.each([
-    ['client', ['Search', 'Profile']],
+    ['client', ['Search', 'My reservations', 'Profile']],
     ['receptionist', ['Search', 'Room status', 'Profile']],
     [
       'admin',

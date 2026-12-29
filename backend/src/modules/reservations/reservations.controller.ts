@@ -29,6 +29,11 @@ export class ReservationsController {
     private readonly mail: MailService,
   ) {}
 
+  @Get()
+  findHistory(@Req() { user }: AuthenticatedRequest) {
+    return this.reservations.findHistory(user.id);
+  }
+
   @Get('quote')
   async quote(@Query() stay: StayDto) {
     return { quote: await this.reservations.quote(stay) };
