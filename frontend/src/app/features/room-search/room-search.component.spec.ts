@@ -109,6 +109,87 @@ describe('Room search page', () => {
     expect(page().textContent).toContain('No room is available for this stay.');
   });
 
+  describe('filters', () => {
+    const FILTERED = `${URL}&minPrice=100.5&maxPrice=200&type=2&amenity=5&amenity=6`;
+    const FILTERED_REQUEST =
+      `${REQUEST}&minPriceMillimes=100500&maxPriceMillimes=200000` +
+      '&typeId=2&amenityIds=5&amenityIds=6';
+    const options = async () => {
+      http.expectOne('/api/room-types').flush({ roomTypes: [{ id: 2, name: 'Double' }] });
+      http.expectOne('/api/amenities').flush({
+        amenities: [
+          { id: 5, name: 'Wi-Fi', roomCount: 1 },
+          { id: 6, name: 'TV', roomCount: 1 },
+        ],
+      });
+      await harness.fixture.whenStable();
+    };
+    const type = (id: string, value: string) => {
+      input(id).value = value;
+      input(id).dispatchEvent(new Event('input'));
+    };
+    const click = async (selector: string) => {
+      page().querySelector<HTMLElement>(selector)!.click();
+      await harness.fixture.whenStable();
+    };
+    const boxes = () => [
+      ...page().querySelectorAll<HTMLInputElement>('.filters input[type=checkbox]'),
+    ];
+
+    it('appear with the first search, and combine', async () => {
+      await open('/rooms');
+      expect(page().querySelector('.filters')).toBeNull();
+      await submit('2040-02-27', '2040-03-01', '2');
+      await flush(REQUEST, [room]);
+      await options();
+      expect(page().querySelector('.total')!.textContent).toContain('135.000 TND per night');
+
+      type('min-price', '100.5');
+      type('max-price', '200');
+      const select = page().querySelector<HTMLSelectElement>('#type')!;
+      select.selectedIndex = 1;
+      select.dispatchEvent(new Event('change'));
+      for (const box of boxes()) box.click();
+      await click('.filters button[type=submit]');
+      await flush(FILTERED_REQUEST, []);
+      expect(router.url).toBe(FILTERED);
+      expect(page().textContent).toContain('No available room matches your filters.');
+    });
+
+    it('come back from the URL, stay with new dates, and reset', async () => {
+      await open(FILTERED);
+      await flush(FILTERED_REQUEST, [room]);
+      await options();
+      expect(input('min-price').value).toBe('100.5');
+      expect(page().querySelector<HTMLSelectElement>('#type')!.selectedIndex).toBe(1);
+      expect(boxes().map(({ checked }) => checked)).toEqual([true, true]);
+
+      await submit('2040-02-27', '2040-03-02', '2');
+      await flush(FILTERED_REQUEST.replace('03-01', '03-02'), [room]);
+
+      await click('.reset');
+      await flush(REQUEST.replace('03-01', '03-02'), [room]);
+      expect(router.url).toBe(URL.replace('03-01', '03-02'));
+      expect(input('min-price').value).toBe('');
+      expect(boxes().map(({ checked }) => checked)).toEqual([false, false]);
+    });
+
+    it('refuse impossible prices without asking the server', async () => {
+      await open(URL);
+      await flush(REQUEST, [room]);
+      await options();
+      type('min-price', '200');
+      type('max-price', '100');
+      await click('.filters button[type=submit]');
+      expect(errors()).toEqual(['The highest price cannot be below the lowest.']);
+      type('min-price', '-1');
+      type('max-price', '1.2345');
+      await click('.filters button[type=submit]');
+      expect(errors()).toHaveLength(2);
+      http.verify();
+    });
+  });
+
   it('can search again after an error, even the same dates', async () => {
     await open(URL);
     http.expectOne(REQUEST).flush({ message: 'Oops.' }, { status: 400, statusText: 'Bad Request' });

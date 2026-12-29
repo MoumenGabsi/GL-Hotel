@@ -3,13 +3,19 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
-import { AvailableRoom, StaySearch } from '../../core/models/availability.model';
+import { EMPTY, Subject, catchError, forkJoin, map, merge, switchMap } from 'rxjs';
+import { Amenity } from '../../core/models/amenity.model';
+import { AvailableRoom, RoomFilters, StaySearch } from '../../core/models/availability.model';
+import { RoomType } from '../../core/models/room.model';
+import { AmenitiesService } from '../../core/services/amenities.service';
 import { AvailabilityService } from '../../core/services/availability.service';
+import { RoomsService } from '../../core/services/rooms.service';
 import { addDays, formatDate, hotelToday, nightCount } from '../../shared/hotel-date';
+import { formatTnd, toMillimes } from '../../shared/money';
 import { serverMessage } from '../../shared/server-message';
 import {
   ButtonComponent,
+  CheckboxGroupComponent,
   EmptyStateComponent,
   FieldComponent,
   LoadingComponent,
@@ -32,12 +38,25 @@ const validStay = (form: AbstractControl) => {
   return nights > MAX_NIGHTS ? { stay: `A stay can last at most ${MAX_NIGHTS} nights.` } : null;
 };
 
-/** Finds the rooms free on given dates. The search is in the URL, so it survives a reload or going back. */
+// Unlike the price of a room, a limit can be left empty, or 0.
+const priceLimit = [
+  Validators.min(0),
+  Validators.max(2_147_483),
+  Validators.pattern(/^\d+(\.\d{1,3})?$/),
+];
+
+const validRange = (form: AbstractControl) => {
+  const { minPrice, maxPrice } = form.value as Record<string, number | null>;
+  return minPrice !== null && maxPrice !== null && minPrice > maxPrice ? { range: true } : null;
+};
+
+/** Finds the rooms free on given dates, then filters them. Both are in the URL, so they survive a reload or going back. */
 @Component({
   selector: 'app-room-search',
   imports: [
     ReactiveFormsModule,
     ButtonComponent,
+    CheckboxGroupComponent,
     EmptyStateComponent,
     FieldComponent,
     LoadingComponent,
@@ -52,6 +71,8 @@ const validStay = (form: AbstractControl) => {
 })
 export class RoomSearchComponent {
   private readonly availabilityApi = inject(AvailabilityService);
+  private readonly roomsApi = inject(RoomsService);
+  private readonly amenitiesApi = inject(AmenitiesService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   /** The same dates searched again: the URL does not change, so the router says nothing. */
@@ -62,7 +83,17 @@ export class RoomSearchComponent {
   protected readonly searching = signal(false);
   protected readonly errorMessage = signal('');
   /** The last finished search, with what it found. */
-  protected readonly result = signal<{ search: StaySearch; rooms: AvailableRoom[] } | null>(null);
+  protected readonly result = signal<{
+    search: StaySearch;
+    rooms: AvailableRoom[];
+    filtered: boolean;
+  } | null>(null);
+  /** The filters only appear once there is a search to filter. */
+  protected readonly filterable = signal(false);
+  protected readonly types = signal<RoomType[]>([]);
+  protected readonly amenityOptions = signal<Amenity[]>([]);
+  protected readonly optionsError = signal('');
+  protected readonly priceError = 'Enter an amount of 0 or more, with at most 3 decimals.';
   protected readonly nights = computed(() => {
     const search = this.result()?.search;
     const count = search ? nightCount(search.checkIn, search.checkOut) : 0;
@@ -91,6 +122,15 @@ export class RoomSearchComponent {
     },
     { validators: validStay },
   );
+  protected readonly filterForm = inject(FormBuilder).group(
+    {
+      minPrice: [null as number | null, priceLimit],
+      maxPrice: [null as number | null, priceLimit],
+      typeId: [null as number | null],
+    },
+    { validators: validRange },
+  );
+  protected readonly amenityIds = signal<number[]>([]);
 
   constructor() {
     merge(this.route.queryParamMap, this.again.pipe(map(() => this.route.snapshot.queryParamMap)))
@@ -106,13 +146,25 @@ export class RoomSearchComponent {
             checkOut: params.get('checkOut') ?? '',
             guests: Number(params.get('guests') ?? 1),
           });
+          const number = (name: string) => (params.has(name) ? Number(params.get(name)) : null);
+          this.filterForm.setValue({
+            minPrice: number('minPrice'),
+            maxPrice: number('maxPrice'),
+            typeId: number('type'),
+          });
+          this.amenityIds.set(params.getAll('amenity').map(Number));
           this.form.markAllAsTouched();
+          this.filterForm.markAllAsTouched();
           if (this.form.invalid) return EMPTY;
+          this.showFilters();
+          if (this.filterForm.invalid) return EMPTY;
 
           const search = this.form.getRawValue() as StaySearch;
+          const filters = this.filters();
+          const filtered = Object.keys(filters).length > 0;
           this.searching.set(true);
-          return this.availabilityApi.search(search).pipe(
-            switchMap((rooms) => [{ search, rooms }]),
+          return this.availabilityApi.search(search, filters).pipe(
+            switchMap((rooms) => [{ search, rooms, filtered }]),
             // Caught here, so the next search still works.
             catchError((error: HttpErrorResponse) => {
               this.searching.set(false);
@@ -139,6 +191,20 @@ export class RoomSearchComponent {
     return (checkOut.touched && stay) || fieldError(checkOut, 'Departure is required.');
   }
 
+  protected maxPriceError(): string {
+    const { maxPrice } = this.filterForm.controls;
+    const range = maxPrice.touched && this.filterForm.hasError('range');
+    return (
+      fieldError(maxPrice, this.priceError) ||
+      (range ? 'The highest price cannot be below the lowest.' : '')
+    );
+  }
+
+  protected perNight({ stay }: AvailableRoom): string {
+    const { checkIn, checkOut } = this.result()!.search;
+    return formatTnd(Math.round(stay.totalMillimes / nightCount(checkIn, checkOut)));
+  }
+
   protected amenities(room: AvailableRoom): string {
     return room.amenities.map(({ name }) => name).join(', ');
   }
@@ -152,14 +218,54 @@ export class RoomSearchComponent {
     return stay.totalMillimes < stay.usualTotalMillimes ? stay.totalMillimes : null;
   }
 
+  protected resetFilters(): void {
+    this.filterForm.reset();
+    this.amenityIds.set([]);
+    this.search();
+  }
+
+  /** Both forms lead here: new dates keep the filters, and new filters keep the dates. */
   protected search(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    this.filterForm.markAllAsTouched();
+    if (this.form.invalid || this.filterForm.invalid) return;
+    const { minPrice, maxPrice, typeId } = this.filterForm.getRawValue();
     const url = this.router.createUrlTree([], {
       relativeTo: this.route,
-      queryParams: this.form.getRawValue(),
+      // The router leaves out those that are null or empty.
+      queryParams: {
+        ...this.form.getRawValue(),
+        minPrice,
+        maxPrice,
+        type: typeId,
+        amenity: this.amenityIds(),
+      },
     });
     if (this.router.serializeUrl(url) === this.router.url) this.again.next();
     else void this.router.navigateByUrl(url);
+  }
+
+  private filters(): RoomFilters {
+    const { minPrice, maxPrice, typeId } = this.filterForm.getRawValue();
+    const amenityIds = this.amenityIds();
+    return {
+      ...(minPrice !== null && { minPriceMillimes: toMillimes(minPrice) }),
+      ...(maxPrice !== null && { maxPriceMillimes: toMillimes(maxPrice) }),
+      ...(typeId !== null && { typeId }),
+      ...(amenityIds.length && { amenityIds }),
+    };
+  }
+
+  private showFilters(): void {
+    if (this.filterable()) return;
+    this.filterable.set(true);
+    forkJoin({ types: this.roomsApi.types(), amenities: this.amenitiesApi.list() }).subscribe({
+      next: ({ types, amenities }) => {
+        this.types.set(types);
+        this.amenityOptions.set(amenities);
+      },
+      // The search itself still works.
+      error: () => this.optionsError.set('The room types and amenities could not be loaded.'),
+    });
   }
 }

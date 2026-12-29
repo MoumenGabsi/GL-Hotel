@@ -155,10 +155,12 @@ Any logged-in user can search, on `/rooms`.
 
 | Request | Query |
 | --- | --- |
-| `GET /api/availability` | `checkIn`, `checkOut` (`YYYY-MM-DD`), `guests` |
+| `GET /api/availability` | `checkIn`, `checkOut` (`YYYY-MM-DD`), `guests`, optional filters `minPriceMillimes`, `maxPriceMillimes`, `typeId`, `amenityIds` (repeated) |
 
 - Returns the rooms free for the whole stay and large enough, the cheapest first. `stay.totalMillimes` is the total
   with promotions, `stay.usualTotalMillimes` without.
+- Filters add up, and a room must have all the `amenityIds`. The price limits, both included, apply to the average
+  price of a night of the stay, promotions included.
 - Arrival is today or later (in Tunis), and a stay lasts 1 to 30 nights. Arriving the day another guest leaves is
   allowed. Cancelled reservations do not block a room.
 - GH-14, GH-15, GH-17: import `AvailabilityModule`, check new dates with `checkStayDates`, then lock the room and call
@@ -178,7 +180,7 @@ ticked on the form of each room.
 
 - Two names that differ only by letter case or extra spaces are duplicates (409). Accents do count.
 - Deleting an amenity takes it off every room that has it.
-- Rooms come with their `amenities` (`id` and `name`), ready for the filters of GH-13.
+- Rooms come with their `amenities` (`id` and `name`).
 
 ## Prices
 
