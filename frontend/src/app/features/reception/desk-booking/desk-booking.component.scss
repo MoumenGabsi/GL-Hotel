@@ -1,0 +1,17 @@
+.source-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.radio { display: inline-flex; gap: 0.4rem; align-items: center; cursor: pointer; }
+.search-row { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; }
+.search-row app-field { flex: 1; min-width: 14rem; }
+.clients { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0.5rem; }
+.client { width: 100%; text-align: left; padding: 0.6rem 0.75rem; border: 1px solid var(--line, #d8d2c8); background: transparent; cursor: pointer; border-radius: 4px; }
+.client.selected { border-color: var(--accent, #7a5a2f); background: rgba(122, 90, 47, 0.06); }
+.client .name { display: block; font-weight: 600; }
+.muted { color: var(--muted, #666); font-size: 0.92rem; }
+.selected-hint { margin-top: 0.75rem; }
+.guest-form, .stay-form { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); align-items: end; }
+.rooms { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+.rooms li { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--line, #e6e0d6); flex-wrap: wrap; }
+.room-name { font-weight: 600; margin: 0 0 0.2rem; }
+.pick { display: flex; gap: 0.75rem; align-items: center; }
+.quote .total { margin-top: 0.5rem; font-size: 1.05rem; }
+.actions { margin-top: 1rem; }

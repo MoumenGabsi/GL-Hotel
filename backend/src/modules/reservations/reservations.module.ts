@@ -3,12 +3,14 @@ import { AuthModule } from '../auth/auth.module.js';
 import { AvailabilityModule } from '../availability/availability.module.js';
 import { MailModule } from '../mail/mail.module.js';
 import { PricingModule } from '../pricing/pricing.module.js';
+import { UsersModule } from '../users/users.module.js';
+import { ReceptionReservationsController } from './reception-reservations.controller.js';
 import { ReservationsController } from './reservations.controller.js';
 import { ReservationsService } from './reservations.service.js';
 
 @Module({
-  imports: [AuthModule, AvailabilityModule, MailModule, PricingModule],
-  controllers: [ReservationsController],
+  imports: [AuthModule, AvailabilityModule, MailModule, PricingModule, UsersModule],
+  controllers: [ReservationsController, ReceptionReservationsController],
   providers: [ReservationsService],
   exports: [ReservationsService],
 })

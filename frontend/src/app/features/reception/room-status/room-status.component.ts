@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { RoomStatus, RoomWithStatus } from '../../../core/models/room-status.model';
 import { RoomStatusService } from '../../../core/services/room-status.service';
 import { serverMessage } from '../../../shared/server-message';
@@ -24,6 +25,7 @@ const STATUSES = {
 @Component({
   selector: 'app-room-status',
   imports: [
+    RouterLink,
     BadgeComponent,
     ButtonComponent,
     EmptyStateComponent,

@@ -11,6 +11,7 @@
         }
         @if (user.role !== 'client') {
           <a class="link" routerLink="/reception/rooms" routerLinkActive="current">Room status</a>
+          <a class="link" routerLink="/reception/reservations/new" routerLinkActive="current">Desk booking</a>
         }
         @if (user.role === 'admin') {
           <a class="link" routerLink="/admin/rooms" routerLinkActive="current">Rooms</a>
@@ -21,7 +22,7 @@
           <a class="link" routerLink="/admin/users" routerLinkActive="current">Users</a>
         }
         <a class="link" routerLink="/profile" routerLinkActive="current">Profile</a>
-        <span class="user">{{ user.nom }} Â· {{ roleLabels[user.role] }}</span>
+        <span class="user">{{ user.nom }} — {{ roleLabels[user.role] }}</span>
         <button appButton type="button" class="logout" [small]="true" (click)="logout()">
           Log out
         </button>

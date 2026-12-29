@@ -196,5 +196,14 @@ export const routes: Routes = [
         (m) => m.RoomStatusComponent,
       ),
   },
+  {
+    path: 'reception/reservations/new',
+    title: 'Hotel Del Luna | Desk reservation',
+    canActivate: [receptionGuard],
+    loadComponent: () =>
+      import('./features/reception/desk-booking/desk-booking.component').then(
+        (m) => m.DeskBookingComponent,
+      ),
+  },
   { path: '**', redirectTo: '' },
 ];

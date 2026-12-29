@@ -41,12 +41,13 @@ describe('App', () => {
 
   it.each([
     ['client', ['Search', 'My reservations', 'Profile']],
-    ['receptionist', ['Search', 'Room status', 'Profile']],
+    ['receptionist', ['Search', 'Room status', 'Desk booking', 'Profile']],
     [
       'admin',
       [
         'Search',
         'Room status',
+        'Desk booking',
         'Rooms',
         'Amenities',
         'Prices',
