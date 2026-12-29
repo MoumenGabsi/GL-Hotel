@@ -44,7 +44,17 @@ describe('App', () => {
     ['receptionist', ['Search', 'Room status', 'Profile']],
     [
       'admin',
-      ['Search', 'Room status', 'Rooms', 'Amenities', 'Prices', 'Promotions', 'Users', 'Profile'],
+      [
+        'Search',
+        'Room status',
+        'Rooms',
+        'Amenities',
+        'Prices',
+        'Promotions',
+        'Staff',
+        'Users',
+        'Profile',
+      ],
     ],
   ])('shows a %s only their own menu', async (role, links) => {
     const { page } = await open('/', true, role);

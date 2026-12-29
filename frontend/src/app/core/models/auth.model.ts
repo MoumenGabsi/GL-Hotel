@@ -15,6 +15,7 @@ export interface User {
   /** Null for staff accounts created without one. */
   telephone: string | null;
   role: Role;
+  isActive: boolean;
   createdAt: string;
   updatedAt: string;
 }

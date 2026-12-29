@@ -1,0 +1,99 @@
+<app-page-header
+  heading="Staff accounts"
+  summary="Invite receptionists, then enable or disable their access without losing their history."
+/>
+
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+}
+@if (notice()) {
+  <app-notice tone="success">{{ notice() }}</app-notice>
+}
+
+@if (loading()) {
+  <app-loading label="Loading staff accounts..." />
+} @else if (staff(); as list) {
+  <div class="layout">
+    @if (list.length) {
+      <app-table>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Role</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="numeric">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (person of list; track person.id) {
+              <tr>
+                <td class="name">{{ person.nom }}</td>
+                <td data-label="Email">{{ person.email }}</td>
+                <td data-label="Role">{{ labels[person.role] }}</td>
+                <td data-label="Status">
+                  <span class="status" [class.inactive]="!person.isActive">
+                    {{ person.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="actions">
+                  @if (person.role === 'receptionist') {
+                    <button
+                      appButton
+                      type="button"
+                      [variant]="person.isActive ? 'danger' : 'primary'"
+                      [small]="true"
+                      [disabled]="busyId() !== null"
+                      [attr.aria-label]="
+                        (person.isActive ? 'Disable ' : 'Reactivate ') + person.nom
+                      "
+                      (click)="toggleStatus(person)"
+                    >
+                      {{ busyId() === person.id ? 'Saving...' : person.isActive ? 'Disable' : 'Reactivate' }}
+                    </button>
+                  } @else {
+                    —
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-table>
+    } @else {
+      <app-empty-state
+        heading="There are no staff accounts yet."
+        message="Invite a receptionist with the form below."
+      />
+    }
+
+    <app-panel heading="Add a receptionist">
+      <form class="add" [formGroup]="form" (ngSubmit)="create()" novalidate>
+        <app-field
+          label="Name"
+          controlId="staff-name"
+          [announce]="true"
+          [error]="fieldError(form.controls.nom, 'Name is required.')"
+        >
+          <input id="staff-name" type="text" formControlName="nom" maxlength="120" />
+        </app-field>
+        <app-field
+          label="Email"
+          controlId="staff-email"
+          [announce]="true"
+          [error]="fieldError(form.controls.email, 'Enter a valid email address.') || addError()"
+        >
+          <input id="staff-email" type="email" formControlName="email" />
+        </app-field>
+        <p class="hint">
+          The account is created without a password. An expiring link lets them choose one; in
+          development, the link is printed in the backend logs.
+        </p>
+        <button appButton variant="primary" type="submit" [disabled]="adding()">
+          {{ adding() ? 'Creating...' : 'Create receptionist' }}
+        </button>
+      </form>
+    </app-panel>
+  </div>
+}

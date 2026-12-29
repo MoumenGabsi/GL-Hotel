@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { In, QueryFailedError, Repository } from 'typeorm';
 import { User, UserRole } from '../../database/entities/index.js';
 
 const UNIQUE_VIOLATION = '23505';
@@ -19,12 +19,14 @@ export class UsersService {
     @InjectRepository(User) private readonly users: Repository<User>,
   ) {}
 
-  /** The database gives every new account the client role. */
+  /** The database gives new accounts the client role and active status by default. */
   async create(data: {
     name: string;
     email: string;
-    phone: string;
-    passwordHash: string;
+    phone: string | null;
+    passwordHash: string | null;
+    role?: UserRole;
+    isActive?: boolean;
   }): Promise<User> {
     try {
       return await this.users.save(this.users.create(data));
@@ -67,6 +69,23 @@ export class UsersService {
     return this.users.find({ order: { id: 'ASC' } });
   }
 
+  findById(id: number): Promise<User | null> {
+    return this.users.findOneBy({ id });
+  }
+
+  findByRole(roles: UserRole[]): Promise<User[]> {
+    return this.users.find({
+      where: { role: In(roles) },
+      order: { id: 'ASC' },
+    });
+  }
+
+  /** Flipping `isActive` keeps the account and all its history. */
+  async setActive(id: number, isActive: boolean): Promise<User> {
+    await this.users.update({ id }, { isActive });
+    return this.users.findOneByOrFail({ id });
+  }
+
   /** Changing a role takes effect on the next request: AuthGuard reloads the user. */
   async updateRole(id: number, role: UserRole): Promise<User> {
     const result = await this.users.update({ id }, { role });
@@ -103,6 +122,7 @@ export class UsersService {
       email: user.email,
       telephone: user.phone,
       role: user.role,
+      isActive: user.isActive,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };

@@ -81,7 +81,7 @@ Backend: http://localhost:3001/api
 - The session is a random token in an `HttpOnly` cookie; only its hash is stored, in `sessions`.
   Logging out, resetting the password or deactivating the account ends it at once.
 - A login lasts 60 minutes, or 30 days with "Remember me" (see `backend/.env.example`).
-- No e-mail is sent yet: in development, the reset link is printed in the backend logs.
+- No e-mail is sent yet: in development, password reset and staff invitation links are printed in the backend logs.
 - To protect a route, import `AuthModule`, add `@UseGuards(AuthGuard)` and read `req.user`.
   In Angular, use `canActivate: [authGuard]`.
 - To protect a route by role, put `@RequireRole(UserRole.Admin)` on the controller or handler.
@@ -109,6 +109,27 @@ request, even on an already open session.
 `UserRole.Receptionist, UserRole.Admin`) to the NestJS controller, then
 `canActivate: [adminGuard]` (or `roleGuard(...)`) to the Angular route, and show its menu entry
 only for the matching `user.role`.
+
+## Staff accounts
+
+Only an administrator can create, list or disable staff, from the `/admin/staff` page or via:
+
+| Request | Body |
+| --- | --- |
+| `GET /api/staff` | |
+| `POST /api/staff` | `nom`, `email` (unique, case-insensitive) |
+| `PATCH /api/staff/:id/status` | `isActive` (boolean) |
+
+- `POST /api/staff` creates a receptionist with no password and emits a single-use invitation link
+  that expires after `RESET_TOKEN_TTL_MINUTES` (default 30). Only its hash is stored. The new
+  receptionist chooses their first password on `/reset-password?token=...` (the same endpoint as
+  `POST /api/auth/reset-password`); in development the link is printed in the backend logs.
+- `PATCH /api/staff/:id/status` disables or reactivates a receptionist without deleting the account
+  or its history. Disabling revokes all their sessions and pending links, so they can no longer log
+  in; reactivating does not restore old sessions. If they never chose a password, reactivating
+  emits a fresh invitation link.
+- An administrator cannot disable their own account or another administrator. Changing roles stays
+  in the `Roles` section above.
 
 ## Rooms
 

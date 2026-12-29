@@ -9,6 +9,7 @@ import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   DataSource,
+  In,
   IsNull,
   LessThan,
   MoreThan,
@@ -137,70 +138,103 @@ export class AuthService {
     const user = await this.users.findActiveByEmail(email);
     if (!user) return { message };
 
+    await this.issueLink(user, PasswordTokenPurpose.Reset);
+    return { message };
+  }
+
+  /** First password of a receptionist account created by an administrator. */
+  async inviteStaff(user: { id: number; email: string }): Promise<void> {
+    await this.issueLink(user, PasswordTokenPurpose.Invite);
+  }
+
+  /** A link works once, expires, and never has its token stored in clear. */
+  async resetPassword(
+    token: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    const passwordHash = await hashPassword(newPassword);
+    const tokenHash = hashToken(token);
+    const purposes = [PasswordTokenPurpose.Reset, PasswordTokenPurpose.Invite];
+    let invited = false;
+    await this.dataSource.transaction(async (db) => {
+      // One statement marks the link as used: two simultaneous requests cannot both pass.
+      const used = await db.update(
+        PasswordToken,
+        {
+          tokenHash,
+          purpose: In(purposes),
+          usedAt: IsNull(),
+          expiresAt: MoreThan(new Date()),
+        },
+        { usedAt: new Date() },
+      );
+      if (!used.affected) {
+        throw new BadRequestException('Invalid or expired reset link.');
+      }
+      const link = await db.findOneByOrFail(PasswordToken, { tokenHash });
+      const user = await db.findOneBy(User, {
+        id: link.userId,
+        isActive: true,
+      });
+      if (!user) {
+        throw new BadRequestException('Invalid or expired reset link.');
+      }
+      invited = link.purpose === PasswordTokenPurpose.Invite;
+      await db.update(User, { id: link.userId }, { passwordHash });
+      // A new link replaces any other link still unused for this account.
+      await db.update(
+        PasswordToken,
+        { userId: link.userId, usedAt: IsNull(), id: Not(link.id) },
+        { usedAt: new Date() },
+      );
+      // Whoever knew the old password is logged out everywhere.
+      await db.update(
+        Session,
+        { userId: link.userId, revokedAt: IsNull() },
+        { revokedAt: new Date() },
+      );
+    });
+    return {
+      message: invited
+        ? 'Your password has been set.'
+        : 'Your password has been reset.',
+    };
+  }
+
+  private async issueLink(
+    user: { id: number; email: string },
+    purpose: PasswordTokenPurpose,
+  ): Promise<void> {
     const token = newToken();
     const minutes = this.setting('RESET_TOKEN_TTL_MINUTES', 30);
-    // A new link replaces the previous ones.
+    // A new link replaces the previous ones of the same kind.
     await this.passwordTokens.update(
-      {
-        userId: user.id,
-        purpose: PasswordTokenPurpose.Reset,
-        usedAt: IsNull(),
-      },
+      { userId: user.id, purpose, usedAt: IsNull() },
       { usedAt: new Date() },
     );
     await this.passwordTokens.insert({
       userId: user.id,
-      purpose: PasswordTokenPurpose.Reset,
+      purpose,
       tokenHash: hashToken(token),
       expiresAt: new Date(Date.now() + minutes * MINUTE),
     });
 
+    const label =
+      purpose === PasswordTokenPurpose.Invite
+        ? 'Staff invitation'
+        : 'Password reset';
     if (this.config.get('NODE_ENV') === 'production') {
       // To do: send the link by e-mail. It must never reach production logs.
-      this.logger.error(
-        'Password reset link not sent: no e-mail service is set up.',
-      );
+      this.logger.error(`${label} link not sent: no e-mail service is set up.`);
     } else {
       const site = this.config.get<string>(
         'FRONTEND_URL',
         'http://localhost:4200',
       );
       this.logger.warn(
-        `[DEV] Password reset link for ${user.email}: ${site}/reset-password?token=${token}`,
+        `[DEV] ${label} link for ${user.email}: ${site}/reset-password?token=${token}`,
       );
     }
-    return { message };
-  }
-
-  async resetPassword(
-    token: string,
-    newPassword: string,
-  ): Promise<{ message: string }> {
-    const passwordHash = await hashPassword(newPassword);
-    await this.dataSource.transaction(async (db) => {
-      const link = {
-        tokenHash: hashToken(token),
-        purpose: PasswordTokenPurpose.Reset,
-      };
-      // One statement marks the link as used: two simultaneous requests cannot both pass.
-      const used = await db.update(
-        PasswordToken,
-        { ...link, usedAt: IsNull(), expiresAt: MoreThan(new Date()) },
-        { usedAt: new Date() },
-      );
-      if (!used.affected) {
-        throw new BadRequestException('Invalid or expired reset link.');
-      }
-      const { userId } = await db.findOneByOrFail(PasswordToken, link);
-      await db.update(User, { id: userId }, { passwordHash });
-      // Whoever knew the old password is logged out everywhere.
-      await db.update(
-        Session,
-        { userId, revokedAt: IsNull() },
-        { revokedAt: new Date() },
-      );
-    });
-    return { message: 'Your password has been reset.' };
   }
 
   private async openSession(
