@@ -40,7 +40,11 @@ import { StaySummaryComponent } from '../stay-summary.component';
       <app-notice>{{ errorMessage() }}</app-notice>
     }
     @if (reservation(); as found) {
-      <app-page-header [heading]="'Reservation ' + found.number">
+      <app-page-header
+        [heading]="'Reservation ' + found.number"
+        backLink="/reservations"
+        backLabel="My reservations"
+      >
         <app-badge [tone]="found.status === 'cancelled' ? 'neutral' : 'success'">{{
           statusLabels[found.status]
         }}</app-badge>
@@ -51,7 +55,7 @@ import { StaySummaryComponent } from '../stay-summary.component';
           <p class="terms">
             You can change or cancel until {{ formatDateTime(found.changeableUntil) }}.
           </p>
-          <div class="actions">
+          <div class="page-actions">
             <a appButton [routerLink]="['/reservations', found.id, 'edit']">Change reservation</a>
             <button appButton variant="danger" type="button" class="cancel" (click)="askToCancel()">
               Cancel reservation

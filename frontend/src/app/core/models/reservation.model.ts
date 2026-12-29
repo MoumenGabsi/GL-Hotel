@@ -34,6 +34,14 @@ export interface Reservation extends Quote {
   canChange: boolean;
 }
 
+export interface ReservationHistory {
+  /** Current stays included, the next one first. */
+  upcoming: Reservation[];
+  /** The most recent first, like the cancelled ones. */
+  past: Reservation[];
+  cancelled: Reservation[];
+}
+
 export const STATUS_LABELS: Record<ReservationStatus, string> = {
   confirmed: 'Confirmed',
   checked_in: 'Checked in',

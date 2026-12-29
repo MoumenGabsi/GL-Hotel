@@ -30,6 +30,15 @@ export const routes: Routes = [
       import('./features/reservations/book/book.component').then((m) => m.BookComponent),
   },
   {
+    path: 'reservations',
+    title: 'Hotel Del Luna | My reservations',
+    canActivate: [roleGuard('client')],
+    loadComponent: () =>
+      import('./features/reservations/list/reservation-list.component').then(
+        (m) => m.ReservationListComponent,
+      ),
+  },
+  {
     path: 'reservations/:id',
     title: 'Hotel Del Luna | Reservation',
     canActivate: [roleGuard('client')],

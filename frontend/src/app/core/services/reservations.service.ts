@@ -2,13 +2,17 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { AvailableRoom, StaySearch } from '../models/availability.model';
-import { Quote, Reservation, Stay } from '../models/reservation.model';
+import { Quote, Reservation, ReservationHistory, Stay } from '../models/reservation.model';
 
 /** The reservations of the logged-in client. */
 @Injectable({ providedIn: 'root' })
 export class ReservationsService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api/reservations';
+
+  history(): Observable<ReservationHistory> {
+    return this.http.get<ReservationHistory>(this.baseUrl);
+  }
 
   quote(stay: Stay): Observable<Quote> {
     return this.http

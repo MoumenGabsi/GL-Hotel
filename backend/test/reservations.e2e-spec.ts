@@ -527,6 +527,120 @@ describe('Reservations (e2e)', () => {
     });
   });
 
+  describe('the history', () => {
+    interface History {
+      upcoming: View[];
+      past: View[];
+      cancelled: View[];
+    }
+    const history = async (cookie: string) =>
+      (await http().get('/api/reservations').set('Cookie', cookie).expect(200))
+        .body as History;
+    const numbers = (views: View[]) => views.map(({ number }) => number);
+
+    it('sorts the stays into upcoming, past and cancelled', async () => {
+      const { id: userId } = await db.manager.save(User, {
+        name: 'History',
+        email: 'history@g-hotel.test',
+        passwordHash: (
+          await db.manager.findOneOrFail(User, {
+            where: { email: 'client@g-hotel.test' },
+            select: { id: true, passwordHash: true },
+          })
+        ).passwordHash,
+      });
+      const res = await http()
+        .post('/api/auth/login')
+        .send({
+          email: 'history@g-hotel.test',
+          motDePasse: 'mot-de-passe-seed',
+        })
+        .expect(200);
+      const cookie = (
+        res.headers['set-cookie'] as unknown as string[]
+      )[0].split(';')[0];
+      expect(await history(cookie)).toEqual({
+        upcoming: [],
+        past: [],
+        cancelled: [],
+      });
+
+      const gone = await db.manager.save(Room, {
+        number: '999',
+        typeId: rooms['101'].typeId,
+        capacity: 1,
+        pricePerNightMillimes: 1000,
+      });
+      const add = (
+        number: string,
+        checkIn: string,
+        checkOut: string,
+        status = ReservationStatus.Confirmed,
+      ) =>
+        db.manager.save(Reservation, {
+          number,
+          roomId: gone.id,
+          userId,
+          checkIn,
+          checkOut,
+          guests: 1,
+          status,
+          source: ReservationSource.Online,
+          totalMillimes: 1000,
+        });
+      await add('LATER', '2042-02-01', '2042-02-02');
+      await add('NEXT', '2042-01-01', '2042-01-02');
+      await add(
+        'OLD',
+        '2020-01-01',
+        '2020-01-02',
+        ReservationStatus.CheckedOut,
+      );
+      await add('RECENT', '2021-01-01', '2021-01-02');
+      await add(
+        'STAYING',
+        '2022-01-01',
+        '2022-01-02',
+        ReservationStatus.CheckedIn,
+      );
+      await add('NO', '2042-01-01', '2042-01-02', ReservationStatus.Cancelled);
+      await db.manager.softDelete(Room, { id: gone.id });
+
+      const found = await history(cookie);
+      expect(numbers(found.upcoming)).toEqual(['STAYING', 'NEXT', 'LATER']);
+      expect(numbers(found.past)).toEqual(['RECENT', 'OLD']);
+      expect(numbers(found.cancelled)).toEqual(['NO']);
+      expect(found.upcoming[1]).toMatchObject({
+        checkIn: '2042-01-01',
+        checkOut: '2042-01-02',
+        room: { number: '999', type: { name: 'Simple' } },
+        totalMillimes: 1000,
+        status: 'confirmed',
+        canChange: true,
+      });
+      expect(found.upcoming[0]).toMatchObject({ canChange: false });
+    });
+
+    it('only has the client’s own reservations', async () => {
+      const all = async (cookie: string) =>
+        numbers(Object.values(await history(cookie)).flat() as View[]);
+      const [mine, theirs] = [await all(client), await all(other)];
+      expect(mine).toContain('TEST-0001');
+      // Booked at the desk, for a guest without an account.
+      expect(mine).not.toContain('TEST-0002');
+      expect(theirs.length).toBeGreaterThan(0);
+      expect(mine.filter((number) => theirs.includes(number))).toEqual([]);
+    });
+
+    it('is for clients only', async () => {
+      const get = (cookie: string) =>
+        http().get('/api/reservations').set('Cookie', cookie);
+      await get('').expect(401);
+      await get(receptionist).expect(403);
+      await get(admin).expect(403);
+    });
+  });
+
   it('can also book for a guest without an account (GH-17)', async () => {
     const { id } = await app.get(ReservationsService).book({
       ...stay('2040-09-01', '2040-09-03'),
