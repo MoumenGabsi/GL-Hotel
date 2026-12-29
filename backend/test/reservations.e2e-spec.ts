@@ -1,0 +1,311 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import type { DataSource } from 'typeorm';
+import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/app.setup.js';
+import {
+  DiscountType,
+  Promotion,
+  Reservation,
+  ReservationNight,
+  ReservationSource,
+  ReservationStatus,
+  Room,
+  User,
+} from '../src/database/entities/index.js';
+import { seed } from '../src/database/seed.js';
+import { type Mail, MailService } from '../src/modules/mail/mail.service.js';
+import { ReservationsService } from '../src/modules/reservations/reservations.service.js';
+import { createTestDatabase } from './test-database.js';
+
+describe('Reservations (e2e)', () => {
+  let app: INestApplication<App>;
+  let db: DataSource;
+  let drop: () => Promise<void>;
+  let client: string;
+  let other: string;
+  let receptionist: string;
+  let admin: string;
+  let rooms: Record<string, Room>;
+  const mails: Mail[] = [];
+  const devDatabase = process.env.DB_NAME;
+
+  beforeAll(async () => {
+    const database = await createTestDatabase();
+    ({ db, drop } = database);
+    process.env.DB_NAME = database.name;
+    await seed(db, 'mot-de-passe-seed');
+    const { passwordHash } = await db.manager.findOneOrFail(User, {
+      where: { email: 'client@g-hotel.test' },
+      select: { id: true, passwordHash: true },
+    });
+    await db.manager.insert(User, {
+      name: 'Other',
+      email: 'other@g-hotel.test',
+      passwordHash,
+    });
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(MailService)
+      .useValue({ send: (mail: Mail) => mails.push(mail) })
+      .compile();
+    app = module.createNestApplication();
+    configureApp(app);
+    await app.init();
+
+    const login = async (name: string) => {
+      const res = await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({
+          email: `${name}@g-hotel.test`,
+          motDePasse: 'mot-de-passe-seed',
+        })
+        .expect(200);
+      return (res.headers['set-cookie'] as unknown as string[])[0].split(
+        ';',
+      )[0];
+    };
+    client = await login('client');
+    other = await login('other');
+    receptionist = await login('reception');
+    admin = await login('admin');
+    rooms = Object.fromEntries(
+      (await db.manager.find(Room)).map((room) => [room.number, room]),
+    );
+  });
+
+  beforeEach(() => mails.splice(0));
+
+  afterAll(async () => {
+    await app?.close();
+    await drop?.();
+    if (devDatabase === undefined) delete process.env.DB_NAME;
+    else process.env.DB_NAME = devDatabase;
+  });
+
+  interface View {
+    id: number;
+    number: string;
+    status: string;
+    totalMillimes: number;
+    usualTotalMillimes: number;
+    nights: { night: string; priceMillimes: number }[];
+  }
+  const http = () => request(app.getHttpServer());
+  /** Two nights in room 101, at 90 TND, unless told otherwise. */
+  const stay = (checkIn: string, checkOut: string, others: object = {}) => ({
+    roomId: rooms['101'].id,
+    checkIn,
+    checkOut,
+    guests: 1,
+    ...others,
+  });
+  const quote = (query: object, cookie = client) =>
+    http().get('/api/reservations/quote').query(query).set('Cookie', cookie);
+  const post = (body: object, cookie = client) =>
+    http().post('/api/reservations').send(body).set('Cookie', cookie);
+  const book = async (body: object, cookie = client) =>
+    (await post(body, cookie).expect(201)).body.reservation as View;
+
+  it('is for clients only', async () => {
+    const body = stay('2040-01-01', '2040-01-03');
+    for (const [cookie, status] of [
+      ['', 401],
+      [receptionist, 403],
+      [admin, 403],
+    ] as const) {
+      await quote(body, cookie).expect(status);
+      await post({ ...body, expectedTotalMillimes: 180_000 }, cookie).expect(
+        status,
+      );
+      await http()
+        .get('/api/reservations/1')
+        .set('Cookie', cookie)
+        .expect(status);
+    }
+  });
+
+  it('prices each night with promotions, then freezes what was shown', async () => {
+    const promotion = await db.manager.save(Promotion, {
+      name: 'One night',
+      discountType: DiscountType.Percentage,
+      discountValue: 50,
+      startsOn: '2040-01-02',
+      endsOn: '2040-01-02',
+      rooms: [{ id: rooms['101'].id }],
+      roomTypes: [],
+    });
+    const body = stay('2040-01-01', '2040-01-04');
+    const shown = (await quote(body).expect(200)).body.quote as View;
+    expect(shown).toMatchObject({
+      room: { id: rooms['101'].id, number: '101', type: { name: 'Simple' } },
+      totalMillimes: 225_000,
+      usualTotalMillimes: 270_000,
+    });
+    expect(shown.nights.map(({ priceMillimes }) => priceMillimes)).toEqual([
+      90_000, 45_000, 90_000,
+    ]);
+
+    const booked = await book({ ...body, expectedTotalMillimes: 225_000 });
+    expect(booked).toMatchObject({
+      status: 'confirmed',
+      checkIn: '2040-01-01',
+      checkOut: '2040-01-04',
+      guests: 1,
+      nights: shown.nights,
+      totalMillimes: 225_000,
+      usualTotalMillimes: 270_000,
+    });
+    expect(booked.number).toMatch(/^DL-/);
+    const saved = await db.manager.findOneByOrFail(Reservation, {
+      id: booked.id,
+    });
+    const { id: userId } = await db.manager.findOneByOrFail(User, {
+      email: 'client@g-hotel.test',
+    });
+    expect(saved).toMatchObject({
+      userId,
+      source: ReservationSource.Online,
+      createdById: null,
+    });
+    const nights = await db.manager.find(ReservationNight, {
+      where: { reservationId: booked.id },
+      order: { night: 'ASC' },
+    });
+    expect(nights.map(({ promotionId }) => promotionId)).toEqual([
+      null,
+      promotion.id,
+      null,
+    ]);
+
+    // Neither the end of the promotion nor a new price changes it.
+    await db.manager.delete(Promotion, { id: promotion.id });
+    await db.manager.update(
+      Room,
+      { id: rooms['101'].id },
+      { pricePerNightMillimes: 100_000 },
+    );
+    const res = await http()
+      .get(`/api/reservations/${booked.id}`)
+      .set('Cookie', client)
+      .expect(200);
+    expect(res.body.reservation).toEqual(booked);
+    await db.manager.update(
+      Room,
+      { id: rooms['101'].id },
+      { pricePerNightMillimes: 90_000 },
+    );
+  });
+
+  it('sends the confirmation to the client', async () => {
+    const { number } = await book({
+      ...stay('2040-02-01', '2040-02-03'),
+      expectedTotalMillimes: 180_000,
+    });
+    expect(mails).toHaveLength(1);
+    expect(mails[0].to).toBe('client@g-hotel.test');
+    for (const part of [number, 'room 101', '2040-02-01', '180.000 TND']) {
+      expect(mails[0].text).toContain(part);
+    }
+  });
+
+  it('refuses a price that changed since it was shown', async () => {
+    const body = stay('2040-03-01', '2040-03-03');
+    const res = await post({ ...body, expectedTotalMillimes: 1 }).expect(409);
+    expect(res.body.message).toContain('price has changed');
+    expect(
+      await db.manager.existsBy(Reservation, { checkIn: '2040-03-01' }),
+    ).toBe(false);
+    expect(mails).toEqual([]);
+  });
+
+  it('gives the room to only one of many simultaneous bookings', async () => {
+    const body = {
+      ...stay('2040-04-01', '2040-04-03'),
+      expectedTotalMillimes: 180_000,
+    };
+    const statuses = await Promise.all(
+      Array.from(
+        { length: 8 },
+        async (_, i) => (await post(body, i % 2 ? client : other)).status,
+      ),
+    );
+    expect(statuses.sort()).toEqual([201, ...Array<number>(7).fill(409)]);
+    expect(
+      await db.manager.countBy(Reservation, { checkIn: '2040-04-01' }),
+    ).toBe(1);
+    expect(mails).toHaveLength(1);
+  });
+
+  it('refuses an overlap, but not an arrival on a departure day', async () => {
+    const total = { expectedTotalMillimes: 180_000 };
+    await book({ ...stay('2040-05-10', '2040-05-12'), ...total });
+    const overlap = stay('2040-05-11', '2040-05-13');
+    await quote(overlap).expect(409);
+    await post({ ...overlap, ...total }).expect(409);
+    await book({ ...stay('2040-05-12', '2040-05-14'), ...total });
+    await book({ ...stay('2040-05-08', '2040-05-10'), ...total });
+  });
+
+  it('refuses a room that is too small, unknown or deleted', async () => {
+    const dates = ['2040-06-01', '2040-06-03'] as const;
+    const total = { expectedTotalMillimes: 180_000 };
+    const refuse = async (others: object, status: number) => {
+      await quote(stay(...dates, others)).expect(status);
+      await post({ ...stay(...dates, others), ...total }).expect(status);
+    };
+    await refuse({ guests: 2 }, 400);
+    await refuse({ roomId: 999_999 }, 404);
+    await db.manager.softDelete(Room, { id: rooms['102'].id });
+    await refuse({ roomId: rooms['102'].id }, 404);
+    await db.manager.restore(Room, { id: rooms['102'].id });
+  });
+
+  it.each([
+    [{ checkIn: '2020-01-01' }],
+    [{ checkOut: '2040-07-01' }],
+    [{ checkOut: '2040-08-01' }],
+    [{ checkIn: 'soon' }],
+    [{ guests: 0 }],
+    [{ roomId: 'one' }],
+    [{ expectedTotalMillimes: undefined }],
+    [{ totalMillimes: 1 }],
+    [{ userId: 1 }],
+    [{ status: 'cancelled' }],
+  ])('refuses the booking %j', async (wrong) => {
+    await post({
+      ...stay('2040-07-01', '2040-07-03'),
+      expectedTotalMillimes: 180_000,
+      ...wrong,
+    }).expect(400);
+  });
+
+  it('hides a reservation from the other clients', async () => {
+    const { id } = await book({
+      ...stay('2040-08-01', '2040-08-03'),
+      expectedTotalMillimes: 180_000,
+    });
+    const read = (cookie: string) =>
+      http().get(`/api/reservations/${id}`).set('Cookie', cookie);
+    await read(client).expect(200);
+    await read(other).expect(404);
+  });
+
+  it('can also book for a guest without an account (GH-17)', async () => {
+    const { id } = await app.get(ReservationsService).book({
+      ...stay('2040-09-01', '2040-09-03'),
+      customer: { guestName: 'Walk-in', guestPhone: '+216 20 000 009' },
+      source: ReservationSource.Phone,
+    });
+    expect(await db.manager.findOneByOrFail(Reservation, { id })).toMatchObject(
+      {
+        userId: null,
+        guestName: 'Walk-in',
+        source: ReservationSource.Phone,
+        status: ReservationStatus.Confirmed,
+        totalMillimes: 180_000,
+      },
+    );
+  });
+});

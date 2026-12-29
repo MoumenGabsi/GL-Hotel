@@ -129,8 +129,7 @@ Any logged-in user can read; only an administrator can write. The pages are unde
 - Photos are JPEG, PNG or WebP (checked on the content), 5 MB each, 10 per room.
 - Photo files are in `UPLOADS_DIR` (`backend/uploads`, or the `room_photos` volume in Docker). Back them
   up with the database, which only stores their names.
-- The database accepts a reservation for a deleted room: whoever creates reservations must check `deletedAt`,
-  after locking the room.
+- The database accepts a reservation for a deleted room: `ReservationsService` refuses it, after locking the room.
 
 ## Room status
 
@@ -166,6 +165,24 @@ Any logged-in user can search, on `/rooms`.
 - GH-14, GH-15, GH-17: import `AvailabilityModule`, check new dates with `checkStayDates`, then lock the room and call
   `AvailabilityService.isFree(roomId, checkIn, checkOut, { db, exceptReservationId })` in the same transaction. It only
   looks at the reservations: also check that the room is not deleted and is large enough.
+
+## Reservations
+
+For clients only, and each one sees only their own. `/rooms` leads to `/book/:roomId`, where the client checks
+the stay before confirming it, then to `/reservations/:id`.
+
+| Request | Body or query |
+| --- | --- |
+| `GET /api/reservations/quote` | `roomId`, `checkIn`, `checkOut`, `guests` |
+| `POST /api/reservations` | the same, and `expectedTotalMillimes`: the total the client saw |
+| `GET /api/reservations/:id` | |
+
+- The server works out the price. If it is not `expectedTotalMillimes` any more, nothing is booked (409).
+- The room is locked while its dates are checked, so only one of several simultaneous bookings succeeds (409).
+- The confirmation e-mail is printed in the backend logs in development. No e-mail service is set up yet: connect
+  it in `MailService`.
+- GH-17: import `ReservationsModule` and call `ReservationsService.book` with `customer` (`{ userId }`, or
+  `{ guestName, guestPhone }`), `source` and `createdById`. All the rules are inside.
 
 ## Amenities
 
