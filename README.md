@@ -150,8 +150,7 @@ Any logged-in user can read; only an administrator can write. The pages are unde
 - Photos are JPEG, PNG or WebP (checked on the content), 5 MB each, 10 per room.
 - Photo files are in `UPLOADS_DIR` (`backend/uploads`, or the `room_photos` volume in Docker). Back them
   up with the database, which only stores their names.
-- The database accepts a reservation for a deleted room: whoever creates reservations must check `deletedAt`,
-  after locking the room.
+- The database accepts a reservation for a deleted room: `ReservationsService` refuses it, after locking the room.
 
 ## Room status
 
@@ -176,15 +175,46 @@ Any logged-in user can search, on `/rooms`.
 
 | Request | Query |
 | --- | --- |
-| `GET /api/availability` | `checkIn`, `checkOut` (`YYYY-MM-DD`), `guests` |
+| `GET /api/availability` | `checkIn`, `checkOut` (`YYYY-MM-DD`), `guests`, optional filters `minPriceMillimes`, `maxPriceMillimes`, `typeId`, `amenityIds` (repeated) |
 
 - Returns the rooms free for the whole stay and large enough, the cheapest first. `stay.totalMillimes` is the total
   with promotions, `stay.usualTotalMillimes` without.
+- Filters add up, and a room must have all the `amenityIds`. The price limits, both included, apply to the average
+  price of a night of the stay, promotions included.
 - Arrival is today or later (in Tunis), and a stay lasts 1 to 30 nights. Arriving the day another guest leaves is
   allowed. Cancelled reservations do not block a room.
 - GH-14, GH-15, GH-17: import `AvailabilityModule`, check new dates with `checkStayDates`, then lock the room and call
   `AvailabilityService.isFree(roomId, checkIn, checkOut, { db, exceptReservationId })` in the same transaction. It only
   looks at the reservations: also check that the room is not deleted and is large enough.
+
+## Reservations
+
+For clients only, and each one sees only their own. `/rooms` leads to `/book/:roomId`, where the client checks
+the stay before confirming it, then to `/reservations/:id`. `/reservations` lists them all.
+
+| Request | Body or query |
+| --- | --- |
+| `GET /api/reservations` | |
+| `GET /api/reservations/quote` | `roomId`, `checkIn`, `checkOut`, `guests` |
+| `POST /api/reservations` | the same, and `expectedTotalMillimes`: the total the client saw |
+| `GET /api/reservations/:id` | |
+| `GET /api/reservations/:id/options` | `checkIn`, `checkOut`, `guests`: the rooms it can move to |
+| `PUT /api/reservations/:id` | as for `POST` |
+| `POST /api/reservations/:id/cancel` | |
+
+- The list has three groups: `upcoming`, with the current stays, `past` and `cancelled`. A guest who has not
+  checked out is always in the first. A confirmed stay nobody came for ends up in the second.
+- The server works out the price. If it is not `expectedTotalMillimes` any more, nothing is booked (409).
+- The room is locked while its dates are checked, so only one of several simultaneous bookings succeeds (409).
+- The confirmation e-mail is printed in the backend logs in development. No e-mail service is set up yet: connect
+  it in `MailService`.
+- A client can change or cancel up to `CANCELLATION_DEADLINE_HOURS` (48 by default, see `backend/.env.example`)
+  before midnight, in Tunis, at the start of the arrival day, and never once checked in (409).
+- Other dates or another room are priced again, every night, at today's prices and promotions. Changing only the
+  number of guests keeps the frozen price.
+- A cancelled reservation frees its dates, sends an e-mail and stays in the database.
+- GH-17: import `ReservationsModule` and call `ReservationsService.book` with `customer` (`{ userId }`, or
+  `{ guestName, guestPhone }`), `source` and `createdById`. All the rules are inside.
 
 ## Amenities
 
@@ -199,7 +229,7 @@ ticked on the form of each room.
 
 - Two names that differ only by letter case or extra spaces are duplicates (409). Accents do count.
 - Deleting an amenity takes it off every room that has it.
-- Rooms come with their `amenities` (`id` and `name`), ready for the filters of GH-13.
+- Rooms come with their `amenities` (`id` and `name`).
 
 ## Prices
 

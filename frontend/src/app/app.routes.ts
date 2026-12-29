@@ -1,5 +1,11 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard, guestGuard, receptionGuard } from './core/guards/auth.guard';
+import {
+  adminGuard,
+  authGuard,
+  guestGuard,
+  receptionGuard,
+  roleGuard,
+} from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -15,6 +21,40 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/room-search/room-search.component').then((m) => m.RoomSearchComponent),
+  },
+  {
+    path: 'book/:roomId',
+    title: 'Hotel Del Luna | Review your stay',
+    canActivate: [roleGuard('client')],
+    loadComponent: () =>
+      import('./features/reservations/book/book.component').then((m) => m.BookComponent),
+  },
+  {
+    path: 'reservations',
+    title: 'Hotel Del Luna | My reservations',
+    canActivate: [roleGuard('client')],
+    loadComponent: () =>
+      import('./features/reservations/list/reservation-list.component').then(
+        (m) => m.ReservationListComponent,
+      ),
+  },
+  {
+    path: 'reservations/:id',
+    title: 'Hotel Del Luna | Reservation',
+    canActivate: [roleGuard('client')],
+    loadComponent: () =>
+      import('./features/reservations/detail/reservation-detail.component').then(
+        (m) => m.ReservationDetailComponent,
+      ),
+  },
+  {
+    path: 'reservations/:id/edit',
+    title: 'Hotel Del Luna | Change a reservation',
+    canActivate: [roleGuard('client')],
+    loadComponent: () =>
+      import('./features/reservations/edit/reservation-edit.component').then(
+        (m) => m.ReservationEditComponent,
+      ),
   },
   {
     path: 'profile',

@@ -8,12 +8,7 @@
     <app-field
       label="Arrival"
       controlId="check-in"
-      [error]="
-        fieldError(form.controls.checkIn, {
-          required: 'Arrival is required.',
-          past: 'Arrival cannot be in the past.',
-        })
-      "
+      [error]="fieldError(form.controls.checkIn, arrivalErrors)"
     >
       <input id="check-in" type="date" formControlName="checkIn" [min]="today" />
     </app-field>
@@ -30,6 +25,51 @@
     <button appButton variant="primary" type="submit">Search</button>
   </form>
 </app-panel>
+
+@if (filterable()) {
+  <app-panel class="filters" heading="Filters">
+    @if (optionsError()) {
+      <app-notice>{{ optionsError() }}</app-notice>
+    }
+    <form [formGroup]="filterForm" (ngSubmit)="search()" novalidate>
+      <app-field
+        label="Lowest price per night (TND)"
+        controlId="min-price"
+        [error]="fieldError(filterForm.controls.minPrice, priceError)"
+      >
+        <input id="min-price" type="number" formControlName="minPrice" min="0" step="0.001" />
+      </app-field>
+      <app-field
+        label="Highest price per night (TND)"
+        controlId="max-price"
+        [error]="maxPriceError()"
+      >
+        <input id="max-price" type="number" formControlName="maxPrice" min="0" step="0.001" />
+      </app-field>
+      <app-field label="Room type" controlId="type">
+        <select id="type" formControlName="typeId">
+          <option [ngValue]="null">Any type</option>
+          @for (type of types(); track type.id) {
+            <option [ngValue]="type.id">{{ type.name }}</option>
+          }
+        </select>
+      </app-field>
+      @if (amenityOptions().length) {
+        <app-checkbox-group
+          label="Amenities"
+          [options]="amenityOptions()"
+          [(selected)]="amenityIds"
+        />
+      }
+      <div class="buttons">
+        <button appButton variant="primary" type="submit">Apply filters</button>
+        <button appButton type="button" class="reset" (click)="resetFilters()">
+          Reset filters
+        </button>
+      </div>
+    </form>
+  </app-panel>
+}
 
 @if (errorMessage()) {
   <app-notice>{{ errorMessage() }}</app-notice>
@@ -57,10 +97,28 @@
           <div class="total">
             <app-price [usual]="room.stay.usualTotalMillimes" [offer]="offer(room)" />
             <p class="muted">for {{ nights() }}</p>
+            <p class="muted">{{ perNight(room) }} per night on average</p>
+            @if (auth.user()?.role === 'client') {
+              <a
+                appButton
+                variant="primary"
+                class="book"
+                [routerLink]="['/book', room.id]"
+                [queryParams]="found.search"
+                [attr.aria-label]="'Book room ' + room.number"
+                >Book</a
+              >
+            }
           </div>
         </li>
       }
     </ul>
+  } @else if (found.filtered) {
+    <app-empty-state
+      role="status"
+      heading="No available room matches your filters."
+      message="Reset the filters to see every room free for this stay."
+    />
   } @else {
     <app-empty-state
       role="status"

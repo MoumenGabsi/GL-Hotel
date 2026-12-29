@@ -6,6 +6,9 @@
     <nav class="nav" aria-label="Main">
       @if (auth.user(); as user) {
         <a class="link" routerLink="/rooms" routerLinkActive="current">Search</a>
+        @if (user.role === 'client') {
+          <a class="link" routerLink="/reservations" routerLinkActive="current">My reservations</a>
+        }
         @if (user.role !== 'client') {
           <a class="link" routerLink="/reception/rooms" routerLinkActive="current">Room status</a>
         }

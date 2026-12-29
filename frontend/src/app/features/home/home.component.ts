@@ -30,6 +30,7 @@ const RISE_MS = 1800;
             } @else {
               <div class="actions">
                 <a appButton variant="primary" routerLink="/rooms">Find a room</a>
+                <a appButton routerLink="/reservations">My reservations</a>
               </div>
             }
           </div>

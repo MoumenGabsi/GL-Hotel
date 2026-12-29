@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
   DataSource,
@@ -13,6 +13,7 @@ import {
   Room,
 } from '../../database/entities/index.js';
 import { PricingService } from '../pricing/pricing.service.js';
+import type { StayPrice } from '../pricing/stay-price.js';
 import { toRoomView } from '../rooms/room-view.js';
 import type { SearchDto } from './dto/search.dto.js';
 import { checkStayDates } from './stay-dates.js';
@@ -30,12 +31,26 @@ export class AvailabilityService {
     private readonly pricing: PricingService,
   ) {}
 
-  /** The rooms free for the whole stay and large enough, the cheapest stay first. */
-  async search({ checkIn, checkOut, guests }: SearchDto) {
+  /**
+   * The rooms free for the whole stay, large enough and matching every filter, the cheapest stay first.
+   * To move a reservation (GH-15), pass its id, as for `isFree`.
+   */
+  async search(
+    search: SearchDto,
+    { exceptReservationId }: { exceptReservationId?: number } = {},
+  ) {
+    const { checkIn, checkOut, guests } = search;
     checkStayDates(checkIn, checkOut);
-    const rooms = await this.findFreeRooms(checkIn, checkOut, guests);
+    checkPriceRange(search);
+    const rooms = await this.findFreeRooms(
+      checkIn,
+      checkOut,
+      guests,
+      exceptReservationId,
+    );
     const quotes = await this.pricing.quoteRooms(rooms, checkIn, checkOut);
     return rooms
+      .filter((room) => matches(room, quotes.get(room.id)!, search))
       .map((room) => {
         const { totalMillimes, usualTotalMillimes } = quotes.get(room.id)!;
         return {
@@ -79,6 +94,7 @@ export class AvailabilityService {
     checkIn: string,
     checkOut: string,
     guests: number,
+    exceptReservationId = 0, // No reservation has this id.
   ): Promise<Room[]> {
     const query = this.dataSource.manager.createQueryBuilder(Room, 'room');
     const overlapping = query
@@ -86,6 +102,7 @@ export class AvailabilityService {
       .select('1')
       .from(Reservation, 'stay')
       .where('stay.roomId = room.id')
+      .andWhere('stay.id <> :exceptReservationId')
       .andWhere('stay.status <> :cancelled')
       .andWhere('stay.checkIn < :checkOut')
       .andWhere('stay.checkOut > :checkIn');
@@ -96,10 +113,41 @@ export class AvailabilityService {
       .leftJoinAndSelect('room.amenities', 'amenity')
       .where('room.capacity >= :guests', { guests })
       .andWhere(`NOT EXISTS ${overlapping.getQuery()}`, {
+        exceptReservationId,
         cancelled: ReservationStatus.Cancelled,
         checkIn,
         checkOut,
       })
       .getMany();
   }
+}
+
+function checkPriceRange({ minPriceMillimes, maxPriceMillimes }: SearchDto) {
+  if (
+    minPriceMillimes !== undefined &&
+    maxPriceMillimes !== undefined &&
+    minPriceMillimes > maxPriceMillimes
+  ) {
+    throw new BadRequestException(
+      'The highest price cannot be below the lowest.',
+    );
+  }
+}
+
+/** A filter left out lets every room through. */
+function matches(
+  room: Room,
+  { nights, totalMillimes }: StayPrice,
+  { minPriceMillimes, maxPriceMillimes, typeId, amenityIds }: SearchDto,
+): boolean {
+  // Limits multiplied rather than the total divided: nothing to round.
+  const limit = (perNight: number) => perNight * nights.length;
+  return (
+    (typeId === undefined || room.typeId === typeId) &&
+    (amenityIds ?? []).every((id) =>
+      room.amenities.some((amenity) => amenity.id === id),
+    ) &&
+    totalMillimes >= limit(minPriceMillimes ?? 0) &&
+    totalMillimes <= limit(maxPriceMillimes ?? Infinity)
+  );
 }

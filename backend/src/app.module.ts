@@ -11,6 +11,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { PricingModule } from './modules/pricing/pricing.module.js';
 import { ProfileModule } from './modules/profile/profile.module.js';
 import { PromotionsModule } from './modules/promotions/promotions.module.js';
+import { ReservationsModule } from './modules/reservations/reservations.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
@@ -36,6 +37,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PricingModule,
     ProfileModule,
     PromotionsModule,
+    ReservationsModule,
     RolesModule,
     RoomsModule,
     StaffModule,

@@ -1,0 +1,114 @@
+<app-page-header
+  [heading]="reservation() ? 'Change reservation ' + reservation()!.number : 'Change reservation'"
+  [backLink]="'/reservations/' + id"
+  backLabel="Reservation"
+/>
+
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+}
+
+@if (reservation(); as current) {
+  @if (current.canChange) {
+    <app-panel>
+      <form [formGroup]="form" (ngSubmit)="showRooms()" novalidate>
+        <app-field
+          label="Arrival"
+          controlId="check-in"
+          [error]="fieldError(form.controls.checkIn, arrivalErrors)"
+        >
+          <input id="check-in" type="date" formControlName="checkIn" [min]="today" />
+        </app-field>
+        <app-field label="Departure" controlId="check-out" [error]="departureError()">
+          <input id="check-out" type="date" formControlName="checkOut" />
+        </app-field>
+        <app-field
+          label="Guests"
+          controlId="guests"
+          [error]="fieldError(form.controls.guests, 'Enter a whole number from 1 to 100.')"
+        >
+          <input id="guests" type="number" formControlName="guests" min="1" max="100" step="1" />
+        </app-field>
+        <button appButton variant="primary" type="submit">Show rooms</button>
+      </form>
+    </app-panel>
+
+    @if (searching()) {
+      <app-loading label="Searching rooms..." />
+    } @else if (options(); as found) {
+      @if (found.rooms.length) {
+        <h2 role="status">
+          Rooms for {{ formatDate(found.search.checkIn) }} to
+          {{ formatDate(found.search.checkOut) }}
+        </h2>
+        <app-table>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Room</th>
+                <th scope="col">Guests</th>
+                <th scope="col" class="numeric">New total</th>
+                <th scope="col" class="numeric">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (room of found.rooms; track room.id) {
+                <tr>
+                  <td class="name">
+                    {{ room.type.name }}, room {{ room.number }}
+                    @if (room.id === current.room.id) {
+                      <app-badge>Your room</app-badge>
+                    }
+                  </td>
+                  <td data-label="Guests">Up to {{ room.capacity }}</td>
+                  <td data-label="New total" class="numeric">
+                    {{ formatTnd(room.stay.totalMillimes) }}
+                  </td>
+                  <td class="actions">
+                    @if (isCurrent(current, room, found.search)) {
+                      No change
+                    } @else {
+                      <button
+                        appButton
+                        type="button"
+                        class="choose"
+                        [small]="true"
+                        [attr.aria-label]="'Choose room ' + room.number"
+                        (click)="choose(room)"
+                      >
+                        Choose
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </app-table>
+      } @else {
+        <app-empty-state
+          role="status"
+          heading="No room is available for this stay."
+          message="Your reservation has not changed. Try other dates or fewer guests."
+        />
+      }
+    }
+  } @else {
+    <app-notice>This reservation can no longer be changed.</app-notice>
+  }
+
+  @if (chosen(); as room) {
+    <app-confirm-dialog
+      heading="Change your reservation?"
+      [message]="question(current, room)"
+      confirmLabel="Change reservation"
+      busyLabel="Saving..."
+      dismissLabel="Go back"
+      [busy]="saving()"
+      (confirmed)="save(room)"
+      (cancelled)="chosen.set(null)"
+    />
+  }
+} @else if (!errorMessage()) {
+  <app-loading label="Loading your reservation..." />
+}

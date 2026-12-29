@@ -1,0 +1,80 @@
+<app-page-header heading="My reservations">
+  <a appButton variant="primary" routerLink="/rooms">Find a room</a>
+</app-page-header>
+
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+} @else if (isEmpty()) {
+  <app-empty-state
+    heading="You have no reservations yet."
+    message="The stays you book will be listed here."
+  />
+} @else if (groups(); as list) {
+  @for (group of list; track group.id) {
+    <section [id]="group.id" [attr.aria-labelledby]="group.id + '-heading'">
+      <h2 [id]="group.id + '-heading'">{{ group.heading }}</h2>
+      @if (group.reservations.length) {
+        <app-table>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Number</th>
+                <th scope="col">Dates</th>
+                <th scope="col">Room</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="numeric">Total</th>
+                <th scope="col" class="numeric">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (reservation of group.reservations; track reservation.id) {
+                <tr>
+                  <td class="name">{{ reservation.number }}</td>
+                  <td data-label="Dates">
+                    {{ formatDate(reservation.checkIn) }} to {{ formatDate(reservation.checkOut) }}
+                  </td>
+                  <td data-label="Room">
+                    {{ reservation.room.type.name }}, room {{ reservation.room.number }}
+                  </td>
+                  <td data-label="Status">
+                    <app-badge
+                      [tone]="reservation.status === 'cancelled' ? 'neutral' : 'success'"
+                      >{{ statusLabels[reservation.status] }}</app-badge
+                    >
+                  </td>
+                  <td data-label="Total" class="numeric">
+                    {{ formatTnd(reservation.totalMillimes) }}
+                  </td>
+                  <td class="actions">
+                    <a
+                      appButton
+                      class="details"
+                      [small]="true"
+                      [routerLink]="['/reservations', reservation.id]"
+                      [attr.aria-label]="'Details of reservation ' + reservation.number"
+                      >{{ reservation.canChange ? 'Details or cancel' : 'Details' }}</a
+                    >
+                    @if (reservation.canChange) {
+                      <a
+                        appButton
+                        class="change"
+                        [small]="true"
+                        [routerLink]="['/reservations', reservation.id, 'edit']"
+                        [attr.aria-label]="'Change reservation ' + reservation.number"
+                        >Change</a
+                      >
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </app-table>
+      } @else {
+        <p class="none">{{ group.empty }}</p>
+      }
+    </section>
+  }
+} @else {
+  <app-loading label="Loading your reservations..." />
+}
