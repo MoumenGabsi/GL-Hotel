@@ -40,9 +40,12 @@ describe('App', () => {
   });
 
   it.each([
-    ['client', ['Profile']],
-    ['receptionist', ['Room status', 'Profile']],
-    ['admin', ['Room status', 'Rooms', 'Amenities', 'Prices', 'Promotions', 'Users', 'Profile']],
+    ['client', ['Search', 'Profile']],
+    ['receptionist', ['Search', 'Room status', 'Profile']],
+    [
+      'admin',
+      ['Search', 'Room status', 'Rooms', 'Amenities', 'Prices', 'Promotions', 'Users', 'Profile'],
+    ],
   ])('shows a %s only their own menu', async (role, links) => {
     const { page } = await open('/', true, role);
     const shown = [...page.querySelectorAll('.nav .link')].map((link) => link.textContent);

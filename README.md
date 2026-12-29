@@ -149,6 +149,22 @@ For receptionists and administrators, on `/reception/rooms`. Clients never recei
 - The status is the state right now. Never use it to know if a room is available on given dates (GH-12): only the
   reservations tell.
 
+## Availability
+
+Any logged-in user can search, on `/rooms`.
+
+| Request | Query |
+| --- | --- |
+| `GET /api/availability` | `checkIn`, `checkOut` (`YYYY-MM-DD`), `guests` |
+
+- Returns the rooms free for the whole stay and large enough, the cheapest first. `stay.totalMillimes` is the total
+  with promotions, `stay.usualTotalMillimes` without.
+- Arrival is today or later (in Tunis), and a stay lasts 1 to 30 nights. Arriving the day another guest leaves is
+  allowed. Cancelled reservations do not block a room.
+- GH-14, GH-15, GH-17: import `AvailabilityModule`, check new dates with `checkStayDates`, then lock the room and call
+  `AvailabilityService.isFree(roomId, checkIn, checkOut, { db, exceptReservationId })` in the same transaction. It only
+  looks at the reservations: also check that the room is not deleted and is large enough.
+
 ## Amenities
 
 Any logged-in user can read; only an administrator can write. The page is `/admin/amenities`; amenities are

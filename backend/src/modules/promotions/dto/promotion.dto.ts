@@ -1,18 +1,11 @@
-import { applyDecorators } from '@nestjs/common';
+import { IsEnum, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import {
-  IsEnum,
-  IsISO8601,
-  IsNotEmpty,
-  IsString,
-  Matches,
-  MaxLength,
-} from 'class-validator';
-import { IdList, Millimes, Trim } from '../../../common/validation.js';
+  CalendarDate,
+  IdList,
+  Millimes,
+  Trim,
+} from '../../../common/validation.js';
 import { DiscountType } from '../../../database/entities/index.js';
-
-/** A day that exists, as YYYY-MM-DD. */
-const CalendarDate = () =>
-  applyDecorators(Matches(/^2\d{3}-\d{2}-\d{2}$/), IsISO8601({ strict: true }));
 
 /** The whole promotion, for creating and for replacing. */
 export class PromotionDto {
