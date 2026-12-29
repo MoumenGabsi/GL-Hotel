@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
   DataSource,
@@ -13,6 +13,7 @@ import {
   Room,
 } from '../../database/entities/index.js';
 import { PricingService } from '../pricing/pricing.service.js';
+import type { StayPrice } from '../pricing/stay-price.js';
 import { toRoomView } from '../rooms/room-view.js';
 import type { SearchDto } from './dto/search.dto.js';
 import { checkStayDates } from './stay-dates.js';
@@ -30,12 +31,15 @@ export class AvailabilityService {
     private readonly pricing: PricingService,
   ) {}
 
-  /** The rooms free for the whole stay and large enough, the cheapest stay first. */
-  async search({ checkIn, checkOut, guests }: SearchDto) {
+  /** The rooms free for the whole stay, large enough and matching every filter, the cheapest stay first. */
+  async search(search: SearchDto) {
+    const { checkIn, checkOut, guests } = search;
     checkStayDates(checkIn, checkOut);
+    checkPriceRange(search);
     const rooms = await this.findFreeRooms(checkIn, checkOut, guests);
     const quotes = await this.pricing.quoteRooms(rooms, checkIn, checkOut);
     return rooms
+      .filter((room) => matches(room, quotes.get(room.id)!, search))
       .map((room) => {
         const { totalMillimes, usualTotalMillimes } = quotes.get(room.id)!;
         return {
@@ -102,4 +106,34 @@ export class AvailabilityService {
       })
       .getMany();
   }
+}
+
+function checkPriceRange({ minPriceMillimes, maxPriceMillimes }: SearchDto) {
+  if (
+    minPriceMillimes !== undefined &&
+    maxPriceMillimes !== undefined &&
+    minPriceMillimes > maxPriceMillimes
+  ) {
+    throw new BadRequestException(
+      'The highest price cannot be below the lowest.',
+    );
+  }
+}
+
+/** A filter left out lets every room through. */
+function matches(
+  room: Room,
+  { nights, totalMillimes }: StayPrice,
+  { minPriceMillimes, maxPriceMillimes, typeId, amenityIds }: SearchDto,
+): boolean {
+  // Limits multiplied rather than the total divided: nothing to round.
+  const limit = (perNight: number) => perNight * nights.length;
+  return (
+    (typeId === undefined || room.typeId === typeId) &&
+    (amenityIds ?? []).every((id) =>
+      room.amenities.some((amenity) => amenity.id === id),
+    ) &&
+    totalMillimes >= limit(minPriceMillimes ?? 0) &&
+    totalMillimes <= limit(maxPriceMillimes ?? Infinity)
+  );
 }

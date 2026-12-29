@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { hotelToday } from '../src/common/hotel-date.js';
 import {
+  Amenity,
   DiscountType,
   Promotion,
   Reservation,
@@ -227,6 +228,81 @@ describe('Availability (e2e)', () => {
     await db.manager.delete(Promotion, { id: promotion.id });
   });
 
+  describe('with filters', () => {
+    let amenities: Record<string, number>;
+    const filter = async (filters: object, dates = {}) => {
+      const stay = { checkIn: '2040-07-10', checkOut: '2040-07-12', guests: 1 };
+      const res = await get({ ...stay, ...dates, ...filters }).expect(200);
+      return (res.body.rooms as Found[]).map(({ number }) => number);
+    };
+
+    beforeAll(async () => {
+      amenities = Object.fromEntries(
+        (await db.manager.find(Amenity)).map(({ id, name }) => [name, id]),
+      );
+    });
+
+    it('keeps the prices per night in the range, limits included', async () => {
+      const range = (minPriceMillimes?: number, maxPriceMillimes?: number) =>
+        filter({ minPriceMillimes, maxPriceMillimes });
+      expect(await range(95_000, 165_000)).toEqual(['102', '201', '202']);
+      expect(await range(95_001, 164_999)).toEqual(['201']);
+      expect(await range(165_000)).toEqual(['202', '301']);
+      expect(await range(undefined, 90_000)).toEqual(['101']);
+      expect(await range(0, 0)).toEqual([]);
+    });
+
+    it('compares the price with promotions, averaged over the nights', async () => {
+      const promotion = await db.manager.save(Promotion, {
+        name: 'One night',
+        discountType: DiscountType.Percentage,
+        discountValue: 50,
+        startsOn: '2040-07-20',
+        endsOn: '2040-07-20',
+        rooms: [{ id: rooms['301'].id }],
+        roomTypes: [],
+      });
+      // 160 + 320 + 320 TND: 266.666... a night.
+      const dates = { checkIn: '2040-07-20', checkOut: '2040-07-23' };
+      expect(await filter({ minPriceMillimes: 266_666 }, dates)).toEqual([
+        '301',
+      ]);
+      expect(await filter({ minPriceMillimes: 266_667 }, dates)).toEqual([]);
+      await db.manager.delete(Promotion, { id: promotion.id });
+    });
+
+    it('keeps one type', async () => {
+      expect(await filter({ typeId: rooms['201'].typeId })).toEqual([
+        '201',
+        '202',
+      ]);
+      expect(await filter({ typeId: 999_999 })).toEqual([]);
+    });
+
+    it('keeps the rooms that have all the amenities', async () => {
+      const having = (...names: string[]) =>
+        filter({ amenityIds: names.map((name) => amenities[name]) });
+      expect(await having('Télévision')).toEqual(['102', '301']);
+      expect(await having('Climatisation', 'Vue mer')).toEqual(['202', '301']);
+      expect(await having('Télévision', 'Vue mer')).toEqual(['301']);
+      expect(await filter({ amenityIds: [999_999] })).toEqual([]);
+    });
+
+    it('combines every filter with the dates and guests', async () => {
+      const all = {
+        guests: 2,
+        typeId: rooms['201'].typeId,
+        amenityIds: [amenities['Climatisation'], amenities['Wi-Fi']],
+        minPriceMillimes: 100_000,
+        maxPriceMillimes: 160_000,
+      };
+      expect(await filter(all)).toEqual(['201']);
+      const { id } = await book('201', '2040-07-11', '2040-07-13');
+      expect(await filter(all)).toEqual([]);
+      await db.manager.delete(Reservation, { id });
+    });
+  });
+
   it.each([
     [{ checkIn: undefined }],
     [{ checkOut: undefined }],
@@ -243,6 +319,17 @@ describe('Availability (e2e)', () => {
     [{ guests: '' }],
     [{ guests: 101 }],
     [{ status: 'free' }],
+    [{ minPriceMillimes: -1 }],
+    [{ minPriceMillimes: 1.5 }],
+    [{ maxPriceMillimes: 'cheap' }],
+    [{ maxPriceMillimes: 2_147_483_648 }],
+    [{ minPriceMillimes: 2, maxPriceMillimes: 1 }],
+    [{ typeId: 0 }],
+    [{ typeId: 'Double' }],
+    [{ amenityIds: 'wifi' }],
+    [{ amenityIds: '' }],
+    [{ amenityIds: [1, 1] }],
+    [{ amenityIds: [1, 0] }],
   ])('refuses the search %j', async (wrong) => {
     const right = { checkIn: '2040-08-01', checkOut: '2040-08-31', guests: 1 };
     await get(right).expect(200);
