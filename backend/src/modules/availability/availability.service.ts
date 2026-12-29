@@ -31,12 +31,23 @@ export class AvailabilityService {
     private readonly pricing: PricingService,
   ) {}
 
-  /** The rooms free for the whole stay, large enough and matching every filter, the cheapest stay first. */
-  async search(search: SearchDto) {
+  /**
+   * The rooms free for the whole stay, large enough and matching every filter, the cheapest stay first.
+   * To move a reservation (GH-15), pass its id, as for `isFree`.
+   */
+  async search(
+    search: SearchDto,
+    { exceptReservationId }: { exceptReservationId?: number } = {},
+  ) {
     const { checkIn, checkOut, guests } = search;
     checkStayDates(checkIn, checkOut);
     checkPriceRange(search);
-    const rooms = await this.findFreeRooms(checkIn, checkOut, guests);
+    const rooms = await this.findFreeRooms(
+      checkIn,
+      checkOut,
+      guests,
+      exceptReservationId,
+    );
     const quotes = await this.pricing.quoteRooms(rooms, checkIn, checkOut);
     return rooms
       .filter((room) => matches(room, quotes.get(room.id)!, search))
@@ -83,6 +94,7 @@ export class AvailabilityService {
     checkIn: string,
     checkOut: string,
     guests: number,
+    exceptReservationId = 0, // No reservation has this id.
   ): Promise<Room[]> {
     const query = this.dataSource.manager.createQueryBuilder(Room, 'room');
     const overlapping = query
@@ -90,6 +102,7 @@ export class AvailabilityService {
       .select('1')
       .from(Reservation, 'stay')
       .where('stay.roomId = room.id')
+      .andWhere('stay.id <> :exceptReservationId')
       .andWhere('stay.status <> :cancelled')
       .andWhere('stay.checkIn < :checkOut')
       .andWhere('stay.checkOut > :checkIn');
@@ -100,6 +113,7 @@ export class AvailabilityService {
       .leftJoinAndSelect('room.amenities', 'amenity')
       .where('room.capacity >= :guests', { guests })
       .andWhere(`NOT EXISTS ${overlapping.getQuery()}`, {
+        exceptReservationId,
         cancelled: ReservationStatus.Cancelled,
         checkIn,
         checkOut,

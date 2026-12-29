@@ -5,6 +5,7 @@ import type { App } from 'supertest/types.js';
 import type { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
+import { hotelToday } from '../src/common/hotel-date.js';
 import {
   DiscountType,
   Promotion,
@@ -290,6 +291,240 @@ describe('Reservations (e2e)', () => {
       http().get(`/api/reservations/${id}`).set('Cookie', cookie);
     await read(client).expect(200);
     await read(other).expect(404);
+  });
+
+  describe('changing or cancelling', () => {
+    const total = (expectedTotalMillimes: number) => ({
+      expectedTotalMillimes,
+    });
+    const put = (id: number, body: object, cookie = client) =>
+      http().put(`/api/reservations/${id}`).send(body).set('Cookie', cookie);
+    const cancel = (id: number, cookie = client) =>
+      http().post(`/api/reservations/${id}/cancel`).set('Cookie', cookie);
+    const options = (id: number, query: object, cookie = client) =>
+      http()
+        .get(`/api/reservations/${id}/options`)
+        .query(query)
+        .set('Cookie', cookie);
+    /** The day `offset` days from today at the hotel. */
+    const day = (offset: number) => {
+      const date = new Date(`${hotelToday()}T00:00:00Z`);
+      date.setUTCDate(date.getUTCDate() + offset);
+      return date.toISOString().slice(0, 10);
+    };
+
+    it('moves to dates that overlap its own, at the new price', async () => {
+      const { id, number } = await book({
+        ...stay('2041-01-10', '2041-01-12'),
+        ...total(180_000),
+      });
+      const res = await put(id, {
+        ...stay('2041-01-11', '2041-01-14'),
+        ...total(270_000),
+      }).expect(200);
+      expect(res.body.reservation).toMatchObject({
+        id,
+        number,
+        checkIn: '2041-01-11',
+        checkOut: '2041-01-14',
+        totalMillimes: 270_000,
+        canChange: true,
+      });
+      expect(
+        (res.body.reservation as View).nights.map(({ night }) => night),
+      ).toEqual(['2041-01-11', '2041-01-12', '2041-01-13']);
+      // The night left behind can be booked again.
+      await quote(stay('2041-01-10', '2041-01-11')).expect(200);
+    });
+
+    it('moves to another room, and frees the first', async () => {
+      const { id } = await book({
+        ...stay('2041-02-01', '2041-02-03'),
+        ...total(180_000),
+      });
+      const res = await put(id, {
+        ...stay('2041-02-01', '2041-02-03', {
+          roomId: rooms['301'].id,
+          guests: 3,
+        }),
+        ...total(640_000),
+      }).expect(200);
+      expect(res.body.reservation).toMatchObject({
+        room: { number: '301' },
+        guests: 3,
+        totalMillimes: 640_000,
+      });
+      await quote(stay('2041-02-01', '2041-02-03')).expect(200);
+    });
+
+    it('refuses a taken room, a wrong total or too many guests, and changes nothing', async () => {
+      const { id } = await book({
+        ...stay('2041-03-01', '2041-03-03'),
+        ...total(180_000),
+      });
+      await book(
+        { ...stay('2041-03-05', '2041-03-07'), ...total(180_000) },
+        other,
+      );
+      const read = async () =>
+        (
+          await http()
+            .get(`/api/reservations/${id}`)
+            .set('Cookie', client)
+            .expect(200)
+        ).body as object;
+      const before = await read();
+      await put(id, {
+        ...stay('2041-03-04', '2041-03-06'),
+        ...total(180_000),
+      }).expect(409);
+      await put(id, {
+        ...stay('2041-03-02', '2041-03-04'),
+        ...total(1),
+      }).expect(409);
+      await put(id, {
+        ...stay('2041-03-01', '2041-03-03', { guests: 2 }),
+        ...total(180_000),
+      }).expect(400);
+      expect(await read()).toEqual(before);
+    });
+
+    it('keeps the frozen price when only the guests change', async () => {
+      const roomId = rooms['301'].id;
+      const body = stay('2041-04-01', '2041-04-03', { roomId });
+      const { id } = await book({ ...body, ...total(640_000) });
+      await db.manager.update(
+        Room,
+        { id: roomId },
+        { pricePerNightMillimes: 400_000 },
+      );
+      const dates = { checkIn: '2041-04-01', checkOut: '2041-04-03' };
+      const res = await options(id, { ...dates, guests: 3 }).expect(200);
+      expect(res.body.rooms).toMatchObject([
+        { number: '301', stay: { totalMillimes: 640_000 } },
+      ]);
+      await put(id, { ...body, guests: 3, ...total(640_000) }).expect(200);
+      // Another night: every night is priced again.
+      await put(id, {
+        ...body,
+        checkOut: '2041-04-04',
+        ...total(1_200_000),
+      }).expect(200);
+      await db.manager.update(
+        Room,
+        { id: roomId },
+        { pricePerNightMillimes: 320_000 },
+      );
+    });
+
+    it('offers its own room, but not those taken by others', async () => {
+      const { id } = await book({
+        ...stay('2041-05-01', '2041-05-03'),
+        ...total(180_000),
+      });
+      await book(
+        {
+          ...stay('2041-05-02', '2041-05-04', { roomId: rooms['102'].id }),
+          ...total(190_000),
+        },
+        other,
+      );
+      const query = {
+        checkIn: '2041-05-02',
+        checkOut: '2041-05-04',
+        guests: 1,
+      };
+      const res = await options(id, query).expect(200);
+      const numbers = (res.body.rooms as { number: string }[]).map(
+        ({ number }) => number,
+      );
+      expect(numbers).toContain('101');
+      expect(numbers).not.toContain('102');
+      await options(id, query, other).expect(404);
+    });
+
+    it('cancels, frees the dates, tells the client and keeps the reservation', async () => {
+      const body = { ...stay('2041-06-01', '2041-06-03'), ...total(180_000) };
+      const { id, number } = await book(body);
+      mails.splice(0);
+      const res = await cancel(id).expect(200);
+      expect(res.body.reservation).toMatchObject({
+        id,
+        status: 'cancelled',
+        canChange: false,
+        totalMillimes: 180_000,
+      });
+      expect(mails).toHaveLength(1);
+      expect(mails[0]).toMatchObject({
+        to: 'client@g-hotel.test',
+        subject: `Your reservation ${number} is cancelled`,
+      });
+      const saved = await db.manager.findOneByOrFail(Reservation, { id });
+      expect(saved.cancelledAt).toBeInstanceOf(Date);
+
+      await cancel(id).expect(409);
+      await put(id, body).expect(409);
+      expect(mails).toHaveLength(1);
+      await book(body, other);
+    });
+
+    it('sends one e-mail for two simultaneous cancellations', async () => {
+      const { id } = await book({
+        ...stay('2041-07-01', '2041-07-03'),
+        ...total(180_000),
+      });
+      mails.splice(0);
+      const statuses = await Promise.all(
+        [1, 2].map(async () => (await cancel(id)).status),
+      );
+      expect(statuses.sort()).toEqual([200, 409]);
+      expect(mails).toHaveLength(1);
+    });
+
+    it('is refused less than 48 hours before the arrival day', async () => {
+      const roomId = rooms['301'].id;
+      const soon = {
+        ...stay(day(2), day(3), { roomId }),
+        ...total(320_000),
+      };
+      const { id: late } = await book(soon);
+      await cancel(late).expect(409);
+      await put(late, { ...soon, guests: 2 }).expect(409);
+      await options(late, {
+        checkIn: day(5),
+        checkOut: day(6),
+        guests: 1,
+      }).expect(409);
+
+      const { id: early } = await book({
+        ...stay(day(3), day(4), { roomId }),
+        ...total(320_000),
+      });
+      await cancel(early).expect(200);
+    });
+
+    it('is refused once the guest has arrived', async () => {
+      const { id } = await book({
+        ...stay('2041-08-01', '2041-08-03'),
+        ...total(180_000),
+      });
+      await db.manager.update(
+        Reservation,
+        { id },
+        { status: ReservationStatus.CheckedIn },
+      );
+      await cancel(id).expect(409);
+    });
+
+    it('is for its owner only', async () => {
+      const body = { ...stay('2041-09-01', '2041-09-03'), ...total(180_000) };
+      const { id } = await book(body);
+      await cancel(id, other).expect(404);
+      await put(id, body, other).expect(404);
+      await cancel(id, admin).expect(403);
+      await cancel(id, '').expect(401);
+      await cancel(id).expect(200);
+    });
   });
 
   it('can also book for a guest without an account (GH-17)', async () => {

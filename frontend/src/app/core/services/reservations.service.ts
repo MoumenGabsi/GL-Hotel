@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
+import { AvailableRoom, StaySearch } from '../models/availability.model';
 import { Quote, Reservation, Stay } from '../models/reservation.model';
 
 /** The reservations of the logged-in client. */
@@ -25,6 +26,28 @@ export class ReservationsService {
   get(id: number): Observable<Reservation> {
     return this.http
       .get<{ reservation: Reservation }>(`${this.baseUrl}/${id}`)
+      .pipe(map((res) => res.reservation));
+  }
+
+  /** The rooms a reservation can move to, its own included, with the new total. */
+  options(id: number, search: StaySearch): Observable<AvailableRoom[]> {
+    return this.http
+      .get<{ rooms: AvailableRoom[] }>(`${this.baseUrl}/${id}/options`, { params: { ...search } })
+      .pipe(map((res) => res.rooms));
+  }
+
+  change(id: number, stay: Stay, expectedTotalMillimes: number): Observable<Reservation> {
+    return this.http
+      .put<{ reservation: Reservation }>(`${this.baseUrl}/${id}`, {
+        ...stay,
+        expectedTotalMillimes,
+      })
+      .pipe(map((res) => res.reservation));
+  }
+
+  cancel(id: number): Observable<Reservation> {
+    return this.http
+      .post<{ reservation: Reservation }>(`${this.baseUrl}/${id}/cancel`, {})
       .pipe(map((res) => res.reservation));
   }
 }

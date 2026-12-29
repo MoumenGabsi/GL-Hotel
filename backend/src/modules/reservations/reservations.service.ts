@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, type EntityManager } from 'typeorm';
 import {
@@ -14,16 +15,19 @@ import {
   Reservation,
   ReservationNight,
   ReservationSource,
+  ReservationStatus,
   Room,
 } from '../../database/entities/index.js';
 import { AvailabilityService } from '../availability/availability.service.js';
+import type { SearchDto } from '../availability/dto/search.dto.js';
 import { checkStayDates } from '../availability/stay-dates.js';
 import { PricingService } from '../pricing/pricing.service.js';
 import type { StayPrice } from '../pricing/stay-price.js';
 import { lockRoom } from '../rooms/lock-room.js';
-import type { StayDto } from './dto/reservation.dto.js';
+import { changeDeadline } from './change-deadline.js';
+import type { ConfirmStayDto, StayDto } from './dto/reservation.dto.js';
 import { newReservationNumber } from './reservation-number.js';
-import { toReservationView } from './reservation-view.js';
+import { canChange, toReservationView } from './reservation-view.js';
 
 /** A client account, or a guest without one booked by the staff (GH-17). */
 export type Customer =
@@ -41,14 +45,26 @@ export interface Booking extends Pick<
   expectedTotalMillimes?: number;
 }
 
-/** The only place that creates reservations, for every source. */
+const DEFAULT_DEADLINE_HOURS = 48;
+
+/** The only place that creates and changes reservations, for every source. */
 @Injectable()
 export class ReservationsService {
+  /** How long before the arrival day a client can still change or cancel. */
+  private readonly deadlineHours: number;
+
   constructor(
+    config: ConfigService,
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly availability: AvailabilityService,
     private readonly pricing: PricingService,
-  ) {}
+  ) {
+    const hours = config.get<string>('CANCELLATION_DEADLINE_HOURS');
+    this.deadlineHours = hours ? Number(hours) : DEFAULT_DEADLINE_HOURS;
+    if (!(this.deadlineHours >= 0)) {
+      throw new Error('CANCELLATION_DEADLINE_HOURS must be 0 or more.');
+    }
+  }
 
   /** What the stay would cost, to show before confirming. Refuses a stay that cannot be booked. */
   async quote(stay: StayDto) {
@@ -74,6 +90,7 @@ export class ReservationsService {
       ),
       totalMillimes: price.totalMillimes,
       usualTotalMillimes: price.usualTotalMillimes,
+      changeableUntil: changeDeadline(stay.checkIn, this.deadlineHours),
     };
   }
 
@@ -101,29 +118,118 @@ export class ReservationsService {
           }),
         );
         await saveNights(db, id, price);
-        return findView(db, id);
+        return this.findView(db, id);
       }),
     );
   }
 
   /** Not found also when it belongs to somebody else. */
   findOne(userId: number, id: number) {
-    return findView(this.dataSource.manager, id, userId);
+    return this.findView(this.dataSource.manager, id, userId);
+  }
+
+  /** The rooms a reservation can move to on given dates, its own included, with the new total. */
+  async findOptions(userId: number, id: number, search: SearchDto) {
+    const reservation = await this.dataSource.manager.findOne(Reservation, {
+      where: { id, userId },
+      relations: { nights: true },
+    });
+    if (!reservation) throw reservationNotFound();
+    this.checkChangeable(reservation);
+    const rooms = await this.availability.search(search, {
+      exceptReservationId: id,
+    });
+    return rooms.map((room) =>
+      isSameStay(reservation, { ...search, roomId: room.id })
+        ? { ...room, stay: frozenTotals(reservation) }
+        : room,
+    );
+  }
+
+  /** Other dates or another room are priced again, every night; more or fewer guests alone are not. */
+  async change(
+    userId: number,
+    id: number,
+    { expectedTotalMillimes, ...stay }: ConfirmStayDto,
+  ) {
+    checkStayDates(stay.checkIn, stay.checkOut);
+    return explainOverlap(() =>
+      this.dataSource.transaction(async (db) => {
+        const reservation = await lockOwn(db, userId, id);
+        this.checkChangeable(reservation);
+        const room = await lockRoom(db, stay.roomId);
+        const { roomId, checkIn, checkOut, guests } = stay;
+        if (isSameStay(reservation, stay)) {
+          checkCapacity(room, guests);
+          checkExpectedTotal(reservation, expectedTotalMillimes);
+          await db.update(Reservation, { id }, { guests });
+        } else {
+          const price = await this.priceIfFree(db, room, stay, id);
+          checkExpectedTotal(price, expectedTotalMillimes);
+          const { totalMillimes } = price;
+          await db.update(
+            Reservation,
+            { id },
+            { roomId, checkIn, checkOut, guests, totalMillimes },
+          );
+          await db.delete(ReservationNight, { reservationId: id });
+          await saveNights(db, id, price);
+        }
+        return this.findView(db, id);
+      }),
+    );
+  }
+
+  /** Frees the dates; the reservation itself is kept. */
+  cancel(userId: number, id: number) {
+    return this.dataSource.transaction(async (db) => {
+      this.checkChangeable(await lockOwn(db, userId, id));
+      await db.update(
+        Reservation,
+        { id },
+        { status: ReservationStatus.Cancelled, cancelledAt: new Date() },
+      );
+      return this.findView(db, id);
+    });
+  }
+
+  private checkChangeable(reservation: Reservation): void {
+    if (reservation.status === ReservationStatus.Cancelled) {
+      throw new ConflictException('This reservation is already cancelled.');
+    }
+    if (reservation.status !== ReservationStatus.Confirmed) {
+      throw new ConflictException('This stay has already started.');
+    }
+    if (!canChange(reservation, this.deadlineHours)) {
+      throw new ConflictException(
+        `A reservation can only be changed or cancelled up to ${this.deadlineHours} hours before the arrival day.`,
+      );
+    }
+  }
+
+  private async findView(db: EntityManager, id: number, userId?: number) {
+    const reservation = await db.findOne(Reservation, {
+      where: { id, ...(userId !== undefined && { userId }) },
+      relations: { nights: true, room: { type: true } },
+      // The room may have been deleted since.
+      withDeleted: true,
+    });
+    if (!reservation) throw reservationNotFound();
+    return toReservationView(reservation, this.deadlineHours);
   }
 
   private async priceIfFree(
     db: EntityManager,
     room: Room,
     { checkIn, checkOut, guests }: StayDto,
+    exceptReservationId?: number,
   ): Promise<StayPrice> {
-    if (guests > room.capacity) {
-      throw new BadRequestException(
-        `Room ${room.number} is too small for ${guests} guests.`,
-      );
-    }
-    if (!(await this.availability.isFree(room.id, checkIn, checkOut, { db }))) {
-      throw roomTaken();
-    }
+    checkCapacity(room, guests);
+    const free = await this.availability.isFree(room.id, checkIn, checkOut, {
+      db,
+      exceptReservationId,
+    });
+    if (!free) throw roomTaken();
     return this.pricing.quoteStay(room.id, checkIn, checkOut, db);
   }
 }
@@ -131,8 +237,49 @@ export class ReservationsService {
 const roomTaken = () =>
   new ConflictException('This room is no longer available on these dates.');
 
+const reservationNotFound = () =>
+  new NotFoundException('Reservation not found.');
+
+function checkCapacity(room: Room, guests: number): void {
+  if (guests > room.capacity) {
+    throw new BadRequestException(
+      `Room ${room.number} is too small for ${guests} guests.`,
+    );
+  }
+}
+
+const isSameStay = (
+  reservation: Reservation,
+  { roomId, checkIn, checkOut }: Omit<StayDto, 'guests'>,
+): boolean =>
+  reservation.roomId === roomId &&
+  reservation.checkIn === checkIn &&
+  reservation.checkOut === checkOut;
+
+const frozenTotals = ({ totalMillimes, nights }: Reservation) => ({
+  totalMillimes,
+  usualTotalMillimes: nights.reduce(
+    (sum, night) => sum + night.basePriceMillimes,
+    0,
+  ),
+});
+
+/** Until the transaction ends, nobody else can change it. Always locked before a room. */
+async function lockOwn(
+  db: EntityManager,
+  userId: number,
+  id: number,
+): Promise<Reservation> {
+  const reservation = await db.findOne(Reservation, {
+    where: { id, userId },
+    lock: { mode: 'pessimistic_write' },
+  });
+  if (!reservation) throw reservationNotFound();
+  return reservation;
+}
+
 function checkExpectedTotal(
-  { totalMillimes }: StayPrice,
+  { totalMillimes }: Pick<StayPrice, 'totalMillimes'>,
   expected: number | undefined,
 ): void {
   if (expected !== undefined && expected !== totalMillimes) {
@@ -140,17 +287,6 @@ function checkExpectedTotal(
       'The price has changed. Check the new total before you confirm.',
     );
   }
-}
-
-async function findView(db: EntityManager, id: number, userId?: number) {
-  const reservation = await db.findOne(Reservation, {
-    where: { id, ...(userId !== undefined && { userId }) },
-    relations: { nights: true, room: { type: true } },
-    // The room may have been deleted since.
-    withDeleted: true,
-  });
-  if (!reservation) throw new NotFoundException('Reservation not found.');
-  return toReservationView(reservation);
 }
 
 /** The column is unique too; this only avoids failing on the rare repeat. */

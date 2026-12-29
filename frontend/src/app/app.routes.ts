@@ -39,6 +39,15 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'reservations/:id/edit',
+    title: 'Hotel Del Luna | Change a reservation',
+    canActivate: [roleGuard('client')],
+    loadComponent: () =>
+      import('./features/reservations/edit/reservation-edit.component').then(
+        (m) => m.ReservationEditComponent,
+      ),
+  },
+  {
     path: 'profile',
     title: 'Hotel Del Luna | Profile',
     canActivate: [authGuard],

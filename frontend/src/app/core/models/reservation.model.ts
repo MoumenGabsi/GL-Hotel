@@ -20,6 +20,8 @@ export interface Quote extends StaySearch {
   totalMillimes: number;
   /** Without promotions. */
   usualTotalMillimes: number;
+  /** The last moment to change or cancel it. */
+  changeableUntil: string;
 }
 
 export type ReservationStatus = 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled';
@@ -28,6 +30,8 @@ export interface Reservation extends Quote {
   id: number;
   number: string;
   status: ReservationStatus;
+  /** Whether the client can still change or cancel it. */
+  canChange: boolean;
 }
 
 export const STATUS_LABELS: Record<ReservationStatus, string> = {

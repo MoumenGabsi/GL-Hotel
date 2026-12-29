@@ -13,7 +13,9 @@ import { ButtonComponent, NoticeComponent } from '../ui';
         <app-notice>{{ error() }}</app-notice>
       }
       <div class="actions">
-        <button appButton type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+        <button appButton type="button" [disabled]="busy()" (click)="cancel()">
+          {{ dismissLabel() }}
+        </button>
         <button
           appButton
           type="button"
@@ -58,6 +60,7 @@ export class ConfirmDialogComponent {
   readonly message = input.required<string>();
   readonly confirmLabel = input('Delete');
   readonly busyLabel = input('Deleting...');
+  readonly dismissLabel = input('Cancel');
   readonly error = input('');
   readonly busy = input(false);
   readonly confirmed = output<void>();

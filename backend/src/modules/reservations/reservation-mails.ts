@@ -20,6 +20,17 @@ const describeStay = ({
 
 const formatTnd = (millimes: number) => `${(millimes / 1000).toFixed(3)} TND`;
 
+export const cancellationMail = (
+  { name, email }: { name: string; email: string },
+  reservation: ReservationView,
+): Mail => ({
+  to: email,
+  subject: `Your reservation ${reservation.number} is cancelled`,
+  text:
+    `Hello ${name},\n\nYour stay at Hotel Del Luna is cancelled, as you asked.\n\n` +
+    describeStay(reservation),
+});
+
 export const confirmationMail = (
   { name, email }: { name: string; email: string },
   reservation: ReservationView,
