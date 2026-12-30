@@ -83,7 +83,16 @@ export async function seed(
       pricePerNightMillimes: number,
       amenities: Amenity[],
       status = RoomStatus.Free,
-    ) => ({ number, type, capacity, pricePerNightMillimes, amenities, status });
+    ) => ({
+      number,
+      type,
+      capacity,
+      pricePerNightMillimes,
+      amenities,
+      status,
+      // Older than the past stays, for the occupancy of the dashboard.
+      createdAt: new Date(`${day(-90)}T12:00:00Z`),
+    });
     const [r101, r102, r201, r202] = await db.save(Room, [
       room('101', single, 1, 90_000, [wifi]),
       room('102', single, 1, 95_000, [wifi, tv], RoomStatus.ToClean),

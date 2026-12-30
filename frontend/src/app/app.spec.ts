@@ -50,6 +50,7 @@ describe('App', () => {
         'Room status',
         'Reservations',
         'Desk booking',
+        'Dashboard',
         'Rooms',
         'Amenities',
         'Prices',

@@ -270,6 +270,21 @@ payments. The invoice opens on a page made to be printed, or saved as a PDF from
 - `unpaid`, `partial` or `paid` comes from the payments and is never stored. Payments cannot exceed the total.
 - No card data is ever asked for or stored, only the method.
 
+## Dashboard
+
+For administrators only, on `/admin/dashboard`.
+
+| Request | Query |
+| --- | --- |
+| `GET /api/dashboard` | `from`, `to` (`YYYY-MM-DD`, both included, 366 days at most) |
+
+- Occupancy is the occupied nights out of the available ones. A night is occupied when the guest came or is still
+  expected, not when the stay was cancelled or nobody arrived. A room is available from the day it is added until it is
+  deleted.
+- Revenue is the payments received in the period, tax included, whatever the dates of the stay.
+- Arrivals, departures and cancellations count what was done in the period: check-ins, check-outs, cancelled stays.
+- Days are those of the hotel, in Tunis.
+
 ## Amenities
 
 Any logged-in user can read; only an administrator can write. The page is `/admin/amenities`; amenities are
