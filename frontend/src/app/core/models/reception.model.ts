@@ -28,6 +28,12 @@ export interface ReceptionReservation
   checkedOutAt: string | null;
 }
 
+/** An arrival or a departure of the day. */
+export interface DayStay extends ReceptionSummary {
+  /** Null while there is no invoice. */
+  payment: PaymentStatus | null;
+}
+
 export type PaymentMethod = 'cash' | 'card';
 export type PaymentStatus = 'unpaid' | 'partial' | 'paid';
 

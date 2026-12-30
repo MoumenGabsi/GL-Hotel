@@ -164,8 +164,8 @@ For receptionists and administrators, on `/reception/rooms`. Clients never recei
 - A room only goes from free to occupied (check-in), to waiting to be cleaned (check-out), then to free again
   (staff). Staff can also send a free room back to cleaning, after a mistake or a visit. Anything else is
   refused (409).
-- GH-18: import `RoomsModule` and call `RoomStatusService.occupy(db, roomId)` or `vacate(db, roomId)` with the
-  manager of the transaction that changes the reservation, so both succeed or neither does.
+- The check-in and check-out call `RoomStatusService.occupy(db, roomId)` and `vacate(db, roomId)` with the manager of
+  the transaction that changes the reservation, so both succeed or neither does.
 - The status is the state right now. Never use it to know if a room is available on given dates (GH-12): only the
   reservations tell.
 
@@ -228,6 +228,26 @@ same rules and prices as online.
 | `POST /api/reception/reservations` | as online, with `source` (`on_site` or `phone`) and either `userId`, or `guestName` and `guestPhone` |
 
 - `createdById` keeps who made the booking.
+
+## Check-in and check-out
+
+For receptionists and administrators. `/reception/today` lists the arrivals and departures of the day, with the guests
+still expected from the days before and those who should have left. The buttons are on the page of the reservation.
+
+| Request | |
+| --- | --- |
+| `GET /api/reservations/:id/qr-code` | the client's own code, as a PNG image |
+| `GET /api/reception/today` | |
+| `GET /api/reception/scan/:token` | the reservation of a QR code |
+| `POST /api/reception/reservations/:id/check-in`, `POST /api/reception/reservations/:id/check-out` | |
+
+- Every reservation gets a QR code: a link with 256 random bits and nothing about the client. It is attached to the
+  confirmation e-mail, also for a desk booking on an account, and shown on the client's reservation page.
+- To scan it, use the camera of a phone where a staff member is logged in, or a hand-held scanner in the search field of
+  `/reception/reservations`. For anybody else the link opens nothing. `FRONTEND_URL` must be an address the phone can
+  open: `localhost` only works on the same computer.
+- Check-in: from the arrival day to the departure day, and only into a free room, not one that is occupied or waiting to
+  be cleaned. Check-out: only once the invoice is fully paid. Anything else is refused (409).
 
 ## Invoices and payments
 

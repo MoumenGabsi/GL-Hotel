@@ -41,6 +41,47 @@
 
   <app-panel heading="Stay">
     <app-stay-summary [stay]="found" />
+    @if (found.checkedInAt) {
+      <p class="terms">Checked in on {{ formatDateTime(found.checkedInAt) }}.</p>
+    }
+    @if (found.checkedOutAt) {
+      <p class="terms">Checked out on {{ formatDateTime(found.checkedOutAt) }}.</p>
+    }
+    @if (found.status === 'confirmed') {
+      @if (canCheckIn(found)) {
+        <div class="page-actions">
+          <button
+            appButton
+            variant="primary"
+            type="button"
+            class="check-in"
+            (click)="asking.set(questions.checkIn)"
+          >
+            Check in
+          </button>
+        </div>
+      } @else if (isEarly(found)) {
+        <p class="terms">The check-in opens on {{ formatDate(found.checkIn) }}.</p>
+      } @else {
+        <p class="terms">This guest never arrived: the stay is over.</p>
+      }
+    } @else if (found.status === 'checked_in') {
+      @if (invoice()?.status === 'paid') {
+        <div class="page-actions">
+          <button
+            appButton
+            variant="primary"
+            type="button"
+            class="check-out"
+            (click)="asking.set(questions.checkOut)"
+          >
+            Check out
+          </button>
+        </div>
+      } @else {
+        <p class="terms">The check-out opens once the invoice below is fully paid.</p>
+      }
+    }
   </app-panel>
 
   <app-panel heading="Invoice and payments" class="billing">
@@ -130,22 +171,28 @@
     } @else {
       <p>There is no invoice yet. Create it to record a payment.</p>
       <div class="page-actions">
-        <button appButton variant="primary" type="button" class="issue" (click)="issuing.set(true)">
+        <button
+          appButton
+          variant="primary"
+          type="button"
+          class="issue"
+          (click)="asking.set(questions.invoice)"
+        >
           Create invoice
         </button>
       </div>
     }
   </app-panel>
-  @if (issuing()) {
+  @if (asking(); as question) {
     <app-confirm-dialog
-      heading="Create the invoice?"
-      message="Its amounts are final, and the client can no longer change or cancel this stay online."
-      confirmLabel="Create invoice"
-      busyLabel="Creating..."
+      [heading]="question.heading"
+      [message]="question.message"
+      [confirmLabel]="question.label"
+      busyLabel="Saving..."
       dismissLabel="Not yet"
       [busy]="saving()"
-      (confirmed)="issue()"
-      (cancelled)="issuing.set(false)"
+      (confirmed)="confirm()"
+      (cancelled)="asking.set(null)"
     />
   }
 } @else if (!errorMessage()) {

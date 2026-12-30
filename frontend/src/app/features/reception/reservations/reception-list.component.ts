@@ -149,6 +149,12 @@ export class ReceptionListComponent {
 
   protected search(): void {
     const query = this.query.value.trim() || null;
+    // A hand-held scanner types the link of the QR code.
+    const token = query?.match(/\/reception\/scan\/([\w-]+)$/)?.[1];
+    if (token) {
+      void this.router.navigate(['/reception/scan', token]);
+      return;
+    }
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { query },

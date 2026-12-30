@@ -1,12 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Invoice, ReceptionReservation } from '../../core/models/reception.model';
 import { InvoiceComponent } from './invoice/invoice.component';
 import { ReceptionReservationComponent } from './reservation/reception-reservation.component';
 import { ReceptionListComponent } from './reservations/reception-list.component';
+import { addDays, hotelToday } from '../../shared/hotel-date';
+import { ScanComponent } from './scan/scan.component';
+import { TodayComponent } from './today/today.component';
 
 const URL = '/api/reception/reservations';
 const room = { id: 7, number: '201', type: { id: 2, name: 'Double' } };
@@ -78,6 +81,8 @@ describe('Reservations at the reception', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
+          { path: 'reception/today', component: TodayComponent },
+          { path: 'reception/scan/:token', component: ScanComponent },
           { path: 'reception/reservations', component: ReceptionListComponent },
           { path: 'reception/reservations/:id', component: ReceptionReservationComponent },
           { path: 'reception/reservations/:id/invoice', component: InvoiceComponent },
@@ -117,6 +122,83 @@ describe('Reservations at the reception', () => {
     harness.detectChanges();
     expect(page.querySelector('tbody')!.textContent).toContain('DL-TEST2345');
     expect(page.querySelector('tbody a')!.getAttribute('href')).toBe('/reception/reservations/5');
+  });
+
+  it('opens the reservation of a code typed by a scanner in the search', async () => {
+    const { http, settle, click, type } = await setup('/reception/reservations');
+    type('#query', 'http://localhost:4200/reception/scan/abc_-1');
+    await click('form button');
+    http.expectOne('/api/reception/scan/abc_-1').flush({ reservationId: 5 });
+    await settle();
+    expect(TestBed.inject(Router).url).toBe('/reception/reservations/5');
+  });
+
+  it('says so when a code matches nothing', async () => {
+    const { harness, http, page, settle } = await setup('/reception/scan/unknown');
+    http
+      .expectOne('/api/reception/scan/unknown')
+      .flush(
+        { message: 'This QR code matches no reservation.' },
+        { status: 404, statusText: 'Not Found' },
+      );
+    await settle();
+    harness.detectChanges();
+    expect(page.querySelector('app-notice')!.textContent).toContain('matches no reservation');
+  });
+
+  it('checks a guest in on the arrival day, not before', async () => {
+    const early = await setup('/reception/reservations/5');
+    await early.load(null, { ...reservation, checkIn: addDays(hotelToday(), 1) });
+    expect(early.page.querySelector('.check-in')).toBeNull();
+    expect(early.page.textContent).toContain('The check-in opens on');
+    TestBed.resetTestingModule();
+
+    const { harness, http, page, settle, load, click } = await setup('/reception/reservations/5');
+    const arriving = { ...reservation, checkIn: hotelToday(), checkOut: addDays(hotelToday(), 1) };
+    await load(null, arriving);
+    await click('.check-in');
+    http.expectNone(`${URL}/5/check-in`);
+    await click('app-confirm-dialog button.solid');
+    http.expectOne(`${URL}/5/check-in`).flush({
+      reservation: { ...arriving, status: 'checked_in', checkedInAt: '2040-02-01T14:00:00Z' },
+    });
+    await settle();
+    harness.detectChanges();
+    expect(page.textContent).toContain('Room 201 is now occupied.');
+    expect(page.querySelector('.check-in')).toBeNull();
+    // Nothing is paid yet.
+    expect(page.querySelector('.check-out')).toBeNull();
+    expect(page.textContent).toContain('once the invoice below is fully paid');
+  });
+
+  it('checks a guest out once everything is paid', async () => {
+    const { harness, http, page, settle, load, click } = await setup('/reception/reservations/5');
+    await load({ ...invoice, status: 'paid' }, { ...reservation, status: 'checked_in' });
+    await click('.check-out');
+    await click('app-confirm-dialog button.solid');
+    http
+      .expectOne(`${URL}/5/check-out`)
+      .flush({ reservation: { ...reservation, status: 'checked_out' } });
+    await settle();
+    harness.detectChanges();
+    expect(page.textContent).toContain('Room 201 is waiting to be cleaned.');
+    expect(page.querySelector('.check-out')).toBeNull();
+  });
+
+  it('lists the arrivals and departures of the day', async () => {
+    const { harness, http, page, settle } = await setup('/reception/today');
+    http.expectOne('/api/reception/today').flush({
+      date: '2040-02-01',
+      arrivals: [{ ...reservation, payment: null }],
+      departures: [{ ...reservation, id: 6, status: 'checked_out', payment: 'paid' }],
+    });
+    await settle();
+    harness.detectChanges();
+    const row = (group: string) => page.querySelector(`#${group} tbody tr`)!.textContent!;
+    expect(row('arrivals')).toContain('Check in');
+    expect(row('arrivals')).toContain('No invoice');
+    expect(row('departures')).toContain('Paid');
+    expect(row('departures')).toContain('Open');
   });
 
   it('creates the invoice once confirmed', async () => {

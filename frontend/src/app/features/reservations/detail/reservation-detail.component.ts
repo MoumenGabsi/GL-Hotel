@@ -51,6 +51,18 @@ import { StaySummaryComponent } from '../stay-summary.component';
       </app-page-header>
       <app-panel>
         <app-stay-summary [stay]="found" />
+        @if (found.status === 'confirmed') {
+          <figure>
+            <img
+              class="qr"
+              width="200"
+              height="200"
+              [src]="'/api/reservations/' + found.id + '/qr-code'"
+              [alt]="'QR code of reservation ' + found.number"
+            />
+            <figcaption>Show this code at the reception when you arrive.</figcaption>
+          </figure>
+        }
         @if (found.canChange) {
           <p class="terms">
             You can change or cancel until {{ formatDateTime(found.changeableUntil) }}.

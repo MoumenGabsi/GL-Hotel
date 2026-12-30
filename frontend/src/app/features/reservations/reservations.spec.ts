@@ -125,6 +125,13 @@ describe('Reservation pages', () => {
     expect(page().textContent).toContain('Your reservation is cancelled.');
     expect(page().querySelector('app-badge')!.textContent).toBe('Cancelled');
     expect(page().querySelector('.cancel')).toBeNull();
+    expect(page().querySelector('img.qr')).toBeNull();
+  });
+
+  it('show the QR code while the client is expected', async () => {
+    await open('/reservations/3');
+    await flush('/api/reservations/3', { reservation });
+    expect(page().querySelector('img.qr')!.getAttribute('src')).toBe('/api/reservations/3/qr-code');
   });
 
   it('offer nothing to change once it is too late', async () => {

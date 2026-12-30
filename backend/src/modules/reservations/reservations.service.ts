@@ -11,6 +11,7 @@ import {
   databaseRefusal,
   EXCLUSION_VIOLATION,
 } from '../../common/database-error.js';
+import { newQrToken } from '../../common/qr-token.js';
 import { hotelToday } from '../../common/hotel-date.js';
 import {
   Invoice,
@@ -118,6 +119,7 @@ export class ReservationsService {
             checkOut,
             guests,
             totalMillimes: price.totalMillimes,
+            qrToken: newQrToken(),
           }),
         );
         await saveNights(db, id, price);

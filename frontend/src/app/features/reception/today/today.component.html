@@ -1,0 +1,67 @@
+<app-page-header heading="Today" [summary]="day() ? formatDate(day()!.date) : ''">
+  <a appButton routerLink="/reception/reservations">Find a reservation</a>
+</app-page-header>
+
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+} @else if (day(); as today) {
+  @for (group of today.groups; track group.id) {
+    <section [id]="group.id" [attr.aria-labelledby]="group.id + '-heading'">
+      <h2 [id]="group.id + '-heading'">{{ group.heading }}</h2>
+      @if (group.stays.length) {
+        <app-table>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Room</th>
+                <th scope="col">Customer</th>
+                <th scope="col">Dates</th>
+                <th scope="col">Status</th>
+                <th scope="col">Payment</th>
+                <th scope="col" class="numeric">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (stay of group.stays; track stay.id) {
+                <tr>
+                  <td class="name">{{ stay.room.number }}</td>
+                  <td data-label="Customer">{{ stay.customer.name }}</td>
+                  <td data-label="Dates">
+                    {{ formatDate(stay.checkIn) }} to {{ formatDate(stay.checkOut) }}
+                  </td>
+                  <td data-label="Status">
+                    <app-badge [tone]="waiting(group.id, stay) ? 'attention' : 'success'">{{
+                      statusLabels[stay.status]
+                    }}</app-badge>
+                  </td>
+                  <td data-label="Payment">
+                    {{ stay.payment ? paymentStatuses[stay.payment].label : 'No invoice' }}
+                  </td>
+                  <td class="actions">
+                    <a
+                      appButton
+                      [small]="true"
+                      [routerLink]="['/reception/reservations', stay.id]"
+                      [attr.aria-label]="'Open reservation ' + stay.number"
+                      >{{
+                        !waiting(group.id, stay)
+                          ? 'Open'
+                          : group.id === 'arrivals'
+                            ? 'Check in'
+                            : 'Check out'
+                      }}</a
+                    >
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </app-table>
+      } @else {
+        <p class="none">{{ group.empty }}</p>
+      }
+    </section>
+  }
+} @else {
+  <app-loading label="Loading today's stays..." />
+}

@@ -1,5 +1,6 @@
 import type { DataSource } from 'typeorm';
 import { hashPassword } from '../common/password.js';
+import { newQrToken } from '../common/qr-token.js';
 import { splitTax, toBasisPoints } from '../common/tax.js';
 import {
   Amenity,
@@ -119,6 +120,7 @@ export async function seed(
         guests: 1,
         source: ReservationSource.Online,
         totalMillimes: price * (to - from),
+        qrToken: newQrToken(),
         ...details,
       });
       await db.insert(

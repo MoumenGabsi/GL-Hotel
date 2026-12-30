@@ -10,6 +10,7 @@
           <a class="link" routerLink="/reservations" routerLinkActive="current">My reservations</a>
         }
         @if (user.role !== 'client') {
+          <a class="link" routerLink="/reception/today" routerLinkActive="current">Today</a>
           <a class="link" routerLink="/reception/rooms" routerLinkActive="current">Room status</a>
           <a
             class="link"
