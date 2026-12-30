@@ -1,0 +1,82 @@
+article {
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  overflow-x: auto;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.hotel {
+  color: var(--text-muted);
+}
+
+.customer {
+  overflow-wrap: anywhere;
+}
+
+table {
+  width: 100%;
+  margin-top: 1.5rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.nights th:last-child,
+td:last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.totals {
+  width: min(28rem, 100%);
+  margin-left: auto;
+
+  th {
+    font-weight: 400;
+  }
+
+  .total > * {
+    font-weight: 700;
+  }
+}
+
+tr {
+  break-inside: avoid;
+}
+
+@media print {
+  :host {
+    max-width: none;
+    padding: 0;
+  }
+
+  app-page-header {
+    display: none;
+  }
+
+  article {
+    padding: 0;
+    border-radius: 0;
+  }
+}

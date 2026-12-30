@@ -11,6 +11,13 @@
         }
         @if (user.role !== 'client') {
           <a class="link" routerLink="/reception/rooms" routerLinkActive="current">Room status</a>
+          <a
+            class="link"
+            routerLink="/reception/reservations"
+            routerLinkActive="current"
+            [routerLinkActiveOptions]="{ exact: true }"
+            >Reservations</a
+          >
           <a class="link" routerLink="/reception/reservations/new" routerLinkActive="current"
             >Desk booking</a
           >

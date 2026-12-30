@@ -7,11 +7,13 @@ import {
   Index,
   ManyToOne,
   OneToMany,
+  OneToOne,
   PrimaryColumn,
   PrimaryGeneratedColumn,
   type Relation,
   UpdateDateColumn,
 } from 'typeorm';
+import { Invoice } from './billing.entity.js';
 import { ReservationSource, ReservationStatus } from './enums.js';
 import { Promotion } from './promotion.entity.js';
 import { Room } from './room.entity.js';
@@ -119,6 +121,10 @@ export class Reservation {
 
   @OneToMany(() => ReservationNight, (night) => night.reservation)
   nights: Relation<ReservationNight[]>;
+
+  /** Null until it is issued. The column is in `invoices`. */
+  @OneToOne(() => Invoice, (invoice) => invoice.reservation)
+  invoice: Relation<Invoice> | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;

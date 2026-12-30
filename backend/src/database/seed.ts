@@ -1,5 +1,6 @@
 import type { DataSource } from 'typeorm';
 import { hashPassword } from '../common/password.js';
+import { splitTax, toBasisPoints } from '../common/tax.js';
 import {
   Amenity,
   DiscountType,
@@ -163,12 +164,12 @@ export async function seed(
       cancelledAt: now,
     });
 
-    // Tax stays at 0 until the real rates are decided (GH-19).
+    const taxBasisPoints = toBasisPoints(7);
     const invoice = await db.save(Invoice, {
       number: 'TEST-F-0001',
       reservationId: past.id,
-      subtotalMillimes: past.totalMillimes,
-      taxMillimes: 0,
+      ...splitTax(past.totalMillimes, taxBasisPoints),
+      taxBasisPoints,
       totalMillimes: past.totalMillimes,
     });
     await db.insert(Payment, {

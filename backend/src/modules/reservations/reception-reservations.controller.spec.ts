@@ -17,6 +17,7 @@ describe('ReceptionReservationsController', () => {
   const controller = new ReceptionReservationsController(
     reservations as any,
     users as any,
+    {} as any,
   );
 
   const req = { user: { id: 99, role: UserRole.Receptionist } } as any;

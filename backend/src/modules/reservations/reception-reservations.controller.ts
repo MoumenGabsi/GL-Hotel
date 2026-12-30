@@ -4,10 +4,12 @@ import {
   Controller,
   Get,
   NotFoundException,
+  Param,
   Post,
   Query,
   Req,
 } from '@nestjs/common';
+import { ParseIdPipe } from '../../common/parse-id.pipe.js';
 import { UserRole } from '../../database/entities/index.js';
 import type { AuthenticatedRequest } from '../auth/auth.guard.js';
 import { RequireRole } from '../auth/roles.guard.js';
@@ -15,8 +17,10 @@ import { UsersService } from '../users/users.service.js';
 import {
   ClientSearchDto,
   DeskReservationDto,
+  ReservationSearchDto,
 } from './dto/desk-reservation.dto.js';
 import { StayDto } from './dto/reservation.dto.js';
+import { ReceptionService } from './reception.service.js';
 import { ReservationsService } from './reservations.service.js';
 
 /** Desk bookings made by staff, on site or by phone. Reuses the same booking rules as online. */
@@ -26,6 +30,7 @@ export class ReceptionReservationsController {
   constructor(
     private readonly reservations: ReservationsService,
     private readonly users: UsersService,
+    private readonly reception: ReceptionService,
   ) {}
 
   /** Find an existing client account by name, email or phone. */
@@ -39,6 +44,16 @@ export class ReceptionReservationsController {
   @Get('reservations/quote')
   async quote(@Query() dto: StayDto) {
     return { quote: await this.reservations.quote(dto) };
+  }
+
+  @Get('reservations')
+  async search(@Query() { query }: ReservationSearchDto) {
+    return { reservations: await this.reception.search(query) };
+  }
+
+  @Get('reservations/:id')
+  async findOne(@Param('id', ParseIdPipe) id: number) {
+    return { reservation: await this.reception.findOne(id) };
   }
 
   @Post('reservations')

@@ -229,6 +229,27 @@ same rules and prices as online.
 
 - `createdById` keeps who made the booking.
 
+## Invoices and payments
+
+For receptionists and administrators. `/reception/reservations` finds a reservation, whose page has its invoice and
+payments. The invoice opens on a page made to be printed, or saved as a PDF from the browser.
+
+| Request | Body or query |
+| --- | --- |
+| `GET /api/reception/reservations` | `query`: part of the number, or of the customer's name, phone or e-mail |
+| `GET /api/reception/reservations/:id` | |
+| `GET /api/reception/reservations/:id/invoice` | null until it is issued |
+| `POST /api/reception/reservations/:id/invoice` | |
+| `POST /api/reception/reservations/:id/payments` | `method` (`cash` or `card`), `amountMillimes`, `expectedRemainingMillimes`: the rest to pay on screen |
+
+- Prices include the VAT, `TAX_RATE_PERCENT` (7 by default): the client pays the total shown when booking. An invoice
+  keeps the rate it was issued with.
+- An invoice uses the prices frozen on the reservation. Once it is issued, the client cannot change or cancel the stay
+  online any more (409). A cancelled reservation cannot be invoiced.
+- Invoice numbers follow each other within a year, without gaps: `INV-2027-00001`.
+- `unpaid`, `partial` or `paid` comes from the payments and is never stored. Payments cannot exceed the total.
+- No card data is ever asked for or stored, only the method.
+
 ## Amenities
 
 Any logged-in user can read; only an administrator can write. The page is `/admin/amenities`; amenities are

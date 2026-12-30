@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, In, QueryFailedError, Repository } from 'typeorm';
+import { containing } from '../../common/like.js';
 import { User, UserRole } from '../../database/entities/index.js';
 
 const UNIQUE_VIOLATION = '23505';
@@ -124,7 +125,7 @@ export class UsersService {
       .take(limit);
     const term = query.trim();
     if (term) {
-      const like = `%${term.replace(/[%_\\]/g, '\\$&')}%`;
+      const like = containing(term);
       qb.andWhere(
         new Brackets((q) => {
           q.where('user.name ILIKE :like', { like })
