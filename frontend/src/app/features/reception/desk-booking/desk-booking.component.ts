@@ -54,6 +54,7 @@ export class DeskBookingComponent {
   protected readonly today = hotelToday();
   protected readonly arrivalErrors = ARRIVAL_ERRORS;
   protected readonly fieldError = fieldError;
+  protected readonly formatDate = formatDate;
   protected readonly formatTnd = formatTnd;
 
   protected readonly source = signal<DeskSource>('on_site');
@@ -69,7 +70,12 @@ export class DeskBookingComponent {
     guestName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
     guestPhone: [
       '',
-      [Validators.required, Validators.minLength(4), Validators.maxLength(30), Validators.pattern(/^[+\d][\d\s().-]{3,29}$/)],
+      [
+        Validators.required,
+        Validators.minLength(4),
+        Validators.maxLength(30),
+        Validators.pattern(/^[+\d][\d\s().-]{3,29}$/),
+      ],
     ],
   });
 
@@ -84,6 +90,8 @@ export class DeskBookingComponent {
 
   protected readonly searchingRooms = signal(false);
   protected readonly rooms = signal<AvailableRoom[] | null>(null);
+  /** The stay the rooms and prices on screen are for, whatever the form says since. */
+  private readonly search = signal<StaySearch | null>(null);
   protected readonly selectedRoom = signal<AvailableRoom | null>(null);
   protected readonly quote = signal<Quote | null>(null);
   protected readonly quoting = signal(false);
@@ -137,6 +145,7 @@ export class DeskBookingComponent {
     this.rooms.set(null);
     this.searchingRooms.set(true);
     const search = this.stayForm.getRawValue() as StaySearch;
+    this.search.set(search);
     this.availability.search(search).subscribe({
       next: (rooms) => {
         this.searchingRooms.set(false);
@@ -150,7 +159,7 @@ export class DeskBookingComponent {
   }
 
   protected perNight(room: AvailableRoom): string {
-    const { checkIn, checkOut } = this.stayForm.getRawValue() as StaySearch;
+    const { checkIn, checkOut } = this.search()!;
     return formatTnd(Math.round(room.stay.totalMillimes / nightCount(checkIn, checkOut)));
   }
 
@@ -167,9 +176,6 @@ export class DeskBookingComponent {
 
   protected confirm(q: Quote): void {
     if (this.booking()) return;
-    const stay = this.stayForm.getRawValue() as StaySearch;
-    const room = this.selectedRoom();
-    if (!room) return;
     const customer = this.resolveCustomer();
     if (!customer) return;
 
@@ -177,8 +183,11 @@ export class DeskBookingComponent {
     this.errorMessage.set('');
     this.desk
       .book({
-        roomId: room.id,
-        ...stay,
+        // Exactly what the quote on screen says.
+        roomId: q.room.id,
+        checkIn: q.checkIn,
+        checkOut: q.checkOut,
+        guests: q.guests,
         expectedTotalMillimes: q.totalMillimes,
         source: this.source(),
         ...customer,
@@ -190,11 +199,15 @@ export class DeskBookingComponent {
           this.quote.set(null);
           this.selectedRoom.set(null);
           this.rooms.set(null);
+          // The next booking is for somebody else.
+          this.selectedClient.set(null);
+          this.guestForm.reset();
         },
         error: (error: HttpErrorResponse) => {
           this.booking.set(false);
-          this.errorMessage.set(serverMessage(error));
           if (error.status === 409) this.loadQuote();
+          // Last: loading the quote clears the message.
+          this.errorMessage.set(serverMessage(error));
         },
       });
   }
@@ -202,10 +215,10 @@ export class DeskBookingComponent {
   private loadQuote(): void {
     const room = this.selectedRoom();
     if (!room) return;
-    const stay = this.stayForm.getRawValue() as StaySearch;
+    this.quote.set(null);
     this.quoting.set(true);
     this.errorMessage.set('');
-    this.desk.quote({ roomId: room.id, ...stay }).subscribe({
+    this.desk.quote({ roomId: room.id, ...this.search()! }).subscribe({
       next: (quote) => {
         this.quoting.set(false);
         this.quote.set(quote);

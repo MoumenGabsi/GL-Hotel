@@ -32,7 +32,9 @@ export class ReceptionReservationsService {
 
   searchClients(query: string): Observable<ClientSummary[]> {
     return this.http
-      .get<{ clients: ClientSummary[] }>('/api/reception/clients', { params: query ? { query } : {} })
+      .get<{ clients: ClientSummary[] }>('/api/reception/clients', {
+        params: query ? { query } : {},
+      })
       .pipe(map((res) => res.clients));
   }
 

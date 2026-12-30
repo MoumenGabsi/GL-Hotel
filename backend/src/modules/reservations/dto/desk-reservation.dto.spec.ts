@@ -41,7 +41,9 @@ describe('DeskReservationDto', () => {
   });
 
   it('refuses an online source at the desk', async () => {
-    expect(await errors({ ...validGuest(), source: ReservationSource.Online })).toContain('isIn');
+    expect(
+      await errors({ ...validGuest(), source: ReservationSource.Online }),
+    ).toContain('isIn');
   });
 
   it('refuses a guest booking without contact details', async () => {
@@ -64,7 +66,12 @@ describe('DeskReservationDto', () => {
   });
 
   it('refuses negative or missing stay fields', async () => {
-    const e = await errors({ ...validGuest(), guests: 0, expectedTotalMillimes: -1, roomId: 0 });
+    const e = await errors({
+      ...validGuest(),
+      guests: 0,
+      expectedTotalMillimes: -1,
+      roomId: 0,
+    });
     expect(e).toContain('min');
   });
 });

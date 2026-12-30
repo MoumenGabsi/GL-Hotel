@@ -12,10 +12,18 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { MAX_INTEGER } from '../../../common/parse-id.pipe.js';
-import { CalendarDate, MayBeOmitted, Millimes, Trim } from '../../../common/validation.js';
+import {
+  CalendarDate,
+  MayBeOmitted,
+  Millimes,
+  Trim,
+} from '../../../common/validation.js';
 import { ReservationSource } from '../../../database/entities/index.js';
 
-export const DESK_SOURCES = [ReservationSource.OnSite, ReservationSource.Phone] as const;
+export const DESK_SOURCES = [
+  ReservationSource.OnSite,
+  ReservationSource.Phone,
+] as const;
 export type DeskSource = (typeof DESK_SOURCES)[number];
 
 /** A stay booked at the desk, for an existing account or a guest. */

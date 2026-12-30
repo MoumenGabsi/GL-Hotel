@@ -9,7 +9,13 @@ import { ReservationsController } from './reservations.controller.js';
 import { ReservationsService } from './reservations.service.js';
 
 @Module({
-  imports: [AuthModule, AvailabilityModule, MailModule, PricingModule, UsersModule],
+  imports: [
+    AuthModule,
+    AvailabilityModule,
+    MailModule,
+    PricingModule,
+    UsersModule,
+  ],
   controllers: [ReservationsController, ReceptionReservationsController],
   providers: [ReservationsService],
   exports: [ReservationsService],

@@ -12,7 +12,10 @@ import { UserRole } from '../../database/entities/index.js';
 import type { AuthenticatedRequest } from '../auth/auth.guard.js';
 import { RequireRole } from '../auth/roles.guard.js';
 import { UsersService } from '../users/users.service.js';
-import { ClientSearchDto, DeskReservationDto } from './dto/desk-reservation.dto.js';
+import {
+  ClientSearchDto,
+  DeskReservationDto,
+} from './dto/desk-reservation.dto.js';
 import { StayDto } from './dto/reservation.dto.js';
 import { ReservationsService } from './reservations.service.js';
 
@@ -39,7 +42,10 @@ export class ReceptionReservationsController {
   }
 
   @Post('reservations')
-  async book(@Req() { user }: AuthenticatedRequest, @Body() dto: DeskReservationDto) {
+  async book(
+    @Req() { user }: AuthenticatedRequest,
+    @Body() dto: DeskReservationDto,
+  ) {
     const customer = await this.resolveCustomer(dto);
     const reservation = await this.reservations.book({
       roomId: dto.roomId,
@@ -57,12 +63,17 @@ export class ReceptionReservationsController {
   private async resolveCustomer(dto: DeskReservationDto) {
     if (dto.userId !== undefined) {
       if (dto.guestName !== undefined || dto.guestPhone !== undefined) {
-        throw new BadRequestException('Provide either an existing client or guest details, not both.');
+        throw new BadRequestException(
+          'Provide either an existing client or guest details, not both.',
+        );
       }
       const client = await this.users.findActiveClientById(dto.userId);
       if (!client) throw new NotFoundException('Client account not found.');
       return { userId: client.id };
     }
-    return { guestName: dto.guestName!.trim(), guestPhone: dto.guestPhone!.trim() };
+    return {
+      guestName: dto.guestName!.trim(),
+      guestPhone: dto.guestPhone!.trim(),
+    };
   }
 }

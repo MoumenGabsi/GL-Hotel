@@ -213,8 +213,21 @@ the stay before confirming it, then to `/reservations/:id`. `/reservations` list
 - Other dates or another room are priced again, every night, at today's prices and promotions. Changing only the
   number of guests keeps the frozen price.
 - A cancelled reservation frees its dates, sends an e-mail and stays in the database.
-- GH-17: import `ReservationsModule` and call `ReservationsService.book` with `customer` (`{ userId }`, or
+- To book from elsewhere: import `ReservationsModule` and call `ReservationsService.book` with `customer` (`{ userId }`, or
   `{ guestName, guestPhone }`), `source` and `createdById`. All the rules are inside.
+
+## Desk reservations
+
+For receptionists and administrators, on `/reception/reservations/new`: a stay booked on site or by phone, with the
+same rules and prices as online.
+
+| Request | Body or query |
+| --- | --- |
+| `GET /api/reception/clients` | `query` (part of a name, e-mail or phone), `limit` (20 or less) |
+| `GET /api/reception/reservations/quote` | as online |
+| `POST /api/reception/reservations` | as online, with `source` (`on_site` or `phone`) and either `userId`, or `guestName` and `guestPhone` |
+
+- `createdById` keeps who made the booking.
 
 ## Amenities
 
