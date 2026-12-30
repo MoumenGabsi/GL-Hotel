@@ -100,6 +100,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'admin/dashboard',
+    title: 'Hotel Del Luna | Dashboard',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/admin/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+  },
+  {
     path: 'admin/rooms',
     canActivate: [adminGuard],
     children: [

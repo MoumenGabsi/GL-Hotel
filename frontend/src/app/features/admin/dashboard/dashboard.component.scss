@@ -1,0 +1,58 @@
+section + section {
+  margin-top: 2.25rem;
+}
+
+h2 {
+  margin-bottom: 1rem;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+
+  app-field {
+    flex: 0 1 12rem;
+  }
+
+  button {
+    // Level with the inputs, below the height of their label.
+    margin-top: 1.6875rem;
+  }
+}
+
+.dates {
+  margin: 1.25rem 0 0.75rem;
+  color: var(--text-muted);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 0;
+
+  > div {
+    padding: 1.25rem;
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+  }
+}
+
+dt {
+  color: var(--text-muted);
+}
+
+dd {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: 1.2;
+}
+
+.detail {
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+}
