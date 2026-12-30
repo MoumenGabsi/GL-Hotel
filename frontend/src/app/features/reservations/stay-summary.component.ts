@@ -88,7 +88,7 @@ import { PriceComponent, TableComponent } from '../../shared/ui';
   `,
 })
 export class StaySummaryComponent {
-  readonly stay = input.required<Quote>();
+  readonly stay = input.required<Omit<Quote, 'changeableUntil'>>();
   protected readonly formatDate = formatDate;
   protected readonly nights = computed(() => {
     const count = this.stay().nights.length;

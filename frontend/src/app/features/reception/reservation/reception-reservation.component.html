@@ -1,0 +1,153 @@
+@if (reservation(); as found) {
+  <app-page-header
+    [heading]="'Reservation ' + found.number"
+    backLink="/reception/reservations"
+    backLabel="Reservations"
+  >
+    <app-badge [tone]="found.status === 'cancelled' ? 'neutral' : 'success'">{{
+      statusLabels[found.status]
+    }}</app-badge>
+  </app-page-header>
+}
+@if (successMessage()) {
+  <app-notice tone="success">{{ successMessage() }}</app-notice>
+}
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+}
+@if (reservation(); as found) {
+  <app-panel heading="Customer">
+    <dl class="facts">
+      <div>
+        <dt>Name</dt>
+        <dd>{{ found.customer.name }}</dd>
+      </div>
+      <div>
+        <dt>Phone</dt>
+        <dd>{{ found.customer.phone ?? 'Not given' }}</dd>
+      </div>
+      @if (found.customer.email) {
+        <div>
+          <dt>E-mail</dt>
+          <dd>{{ found.customer.email }}</dd>
+        </div>
+      }
+      <div>
+        <dt>Booked</dt>
+        <dd>{{ sourceLabels[found.source] }}</dd>
+      </div>
+    </dl>
+  </app-panel>
+
+  <app-panel heading="Stay">
+    <app-stay-summary [stay]="found" />
+  </app-panel>
+
+  <app-panel heading="Invoice and payments" class="billing">
+    @if (invoice(); as bill) {
+      <dl class="facts">
+        <div>
+          <dt>Invoice</dt>
+          <dd>{{ bill.number }}</dd>
+        </div>
+        <div>
+          <dt>Payment</dt>
+          <dd>
+            <app-badge [tone]="paymentStatuses[bill.status].tone">{{
+              paymentStatuses[bill.status].label
+            }}</app-badge>
+          </dd>
+        </div>
+        <div>
+          <dt>Total</dt>
+          <dd>{{ formatTnd(bill.totalMillimes) }}</dd>
+        </div>
+        <div>
+          <dt>Paid</dt>
+          <dd>{{ formatTnd(bill.paidMillimes) }}</dd>
+        </div>
+        <div>
+          <dt>Left to pay</dt>
+          <dd class="remaining">{{ formatTnd(bill.remainingMillimes) }}</dd>
+        </div>
+      </dl>
+      @if (bill.payments.length) {
+        <app-table class="payments">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Paid on</th>
+                <th scope="col">Method</th>
+                <th scope="col">Received by</th>
+                <th scope="col" class="numeric">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (paid of bill.payments; track paid.id) {
+                <tr>
+                  <td data-label="Paid on">{{ formatDateTime(paid.paidAt) }}</td>
+                  <td data-label="Method">{{ methodLabels[paid.method] }}</td>
+                  <td data-label="Received by">{{ paid.receivedBy }}</td>
+                  <td data-label="Amount" class="numeric">{{ formatTnd(paid.amountMillimes) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </app-table>
+      }
+      @if (bill.status !== 'paid') {
+        <form class="payment" novalidate [formGroup]="payment" (ngSubmit)="pay()">
+          <app-field
+            label="Payment method"
+            controlId="method"
+            [error]="fieldError(payment.controls.method, 'Choose how the customer pays.')"
+          >
+            <select id="method" formControlName="method">
+              <option value="" disabled>Choose</option>
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+            </select>
+          </app-field>
+          <app-field
+            label="Amount (TND)"
+            controlId="amount"
+            [error]="fieldError(payment.controls.amount, amountError)"
+          >
+            <input id="amount" type="number" min="0.001" step="0.001" formControlName="amount" />
+          </app-field>
+          <button appButton variant="primary" class="pay" [disabled]="saving()">
+            {{ saving() ? 'Saving...' : 'Record payment' }}
+          </button>
+        </form>
+      }
+      <div class="page-actions">
+        <a appButton [routerLink]="['/reception/reservations', found.id, 'invoice']"
+          >Open the invoice to print</a
+        >
+      </div>
+    } @else if (found.status === 'cancelled') {
+      <p>A cancelled reservation is not invoiced.</p>
+    } @else {
+      <p>There is no invoice yet. Create it to record a payment.</p>
+      <div class="page-actions">
+        <button appButton variant="primary" type="button" class="issue" (click)="issuing.set(true)">
+          Create invoice
+        </button>
+      </div>
+    }
+  </app-panel>
+  @if (issuing()) {
+    <app-confirm-dialog
+      heading="Create the invoice?"
+      message="Its amounts are final, and the client can no longer change or cancel this stay online."
+      confirmLabel="Create invoice"
+      busyLabel="Creating..."
+      dismissLabel="Not yet"
+      [busy]="saving()"
+      (confirmed)="issue()"
+      (cancelled)="issuing.set(false)"
+    />
+  }
+} @else if (!errorMessage()) {
+  <app-loading label="Loading the reservation..." />
+}

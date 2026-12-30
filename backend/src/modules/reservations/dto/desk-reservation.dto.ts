@@ -80,6 +80,13 @@ export class DeskReservationDto {
   guestPhone?: string;
 }
 
+export class ReservationSearchDto {
+  @Trim()
+  @IsString()
+  @Length(1, 120)
+  query!: string;
+}
+
 export class ClientSearchDto {
   @IsOptional()
   @Trim()

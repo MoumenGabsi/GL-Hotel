@@ -7,15 +7,16 @@ import { changeDeadline } from './change-deadline.js';
 
 const toRoomSummary = ({ id, number, type }: Room) => ({ id, number, type });
 
-/** Whether the client can still change or cancel it. */
+/** Whether the client can still change or cancel it. Needs its invoice, which settles the price. */
 export const canChange = (
-  { status, checkIn }: Reservation,
+  { status, checkIn, invoice }: Reservation,
   deadlineHours: number,
 ): boolean =>
   status === ReservationStatus.Confirmed &&
+  !invoice &&
   new Date() <= changeDeadline(checkIn, deadlineHours);
 
-/** What the API returns to the client. Needs its nights, and its room with the type. */
+/** What the API returns to the client. Needs its nights, its invoice, and its room with the type. */
 export function toReservationView(
   reservation: Reservation,
   deadlineHours: number,

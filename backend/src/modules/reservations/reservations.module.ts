@@ -5,6 +5,7 @@ import { MailModule } from '../mail/mail.module.js';
 import { PricingModule } from '../pricing/pricing.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { ReceptionReservationsController } from './reception-reservations.controller.js';
+import { ReceptionService } from './reception.service.js';
 import { ReservationsController } from './reservations.controller.js';
 import { ReservationsService } from './reservations.service.js';
 
@@ -17,7 +18,7 @@ import { ReservationsService } from './reservations.service.js';
     UsersModule,
   ],
   controllers: [ReservationsController, ReceptionReservationsController],
-  providers: [ReservationsService],
+  providers: [ReceptionService, ReservationsService],
   exports: [ReservationsService],
 })
 export class ReservationsModule {}

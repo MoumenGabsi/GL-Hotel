@@ -1,0 +1,110 @@
+<app-page-header
+  heading="Invoice"
+  [backLink]="'/reception/reservations/' + id"
+  backLabel="Reservation"
+>
+  @if (invoice()) {
+    <button appButton variant="primary" type="button" (click)="print()">
+      Print or save as PDF
+    </button>
+  }
+</app-page-header>
+
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+} @else if (invoice(); as bill) {
+  <article>
+    <header>
+      <div>
+        <p class="hotel">Hotel Del Luna</p>
+        <h2>Invoice {{ bill.number }}</h2>
+        <p>Issued on {{ formatDateTime(bill.issuedAt) }}</p>
+      </div>
+      <div class="customer">
+        <p>
+          <strong>{{ bill.customer.name }}</strong>
+        </p>
+        @if (bill.customer.phone) {
+          <p>{{ bill.customer.phone }}</p>
+        }
+        @if (bill.customer.email) {
+          <p>{{ bill.customer.email }}</p>
+        }
+      </div>
+    </header>
+
+    <p>
+      Reservation {{ bill.reservationNumber }}: {{ bill.room.type.name }}, room
+      {{ bill.room.number }}, {{ formatDate(bill.checkIn) }} to {{ formatDate(bill.checkOut) }},
+      {{ bill.guests }} {{ bill.guests === 1 ? 'guest' : 'guests' }}
+    </p>
+
+    <table class="nights">
+      <thead>
+        <tr>
+          <th scope="col">Night of</th>
+          <th scope="col">Usual price</th>
+          <th scope="col">Promotion</th>
+          <th scope="col">Price</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (night of bill.nights; track night.night) {
+          <tr>
+            <td>{{ formatDate(night.night) }}</td>
+            <td>{{ formatTnd(night.basePriceMillimes) }}</td>
+            <td>
+              @if (night.priceMillimes < night.basePriceMillimes) {
+                {{ night.promotion ?? 'Promotion' }}, -{{
+                  formatTnd(night.basePriceMillimes - night.priceMillimes)
+                }}
+              }
+            </td>
+            <td>{{ formatTnd(night.priceMillimes) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <table class="totals">
+      <tbody>
+        @if (bill.discountMillimes > 0) {
+          <tr>
+            <th scope="row">Usual price of the nights</th>
+            <td>{{ formatTnd(bill.usualTotalMillimes) }}</td>
+          </tr>
+          <tr>
+            <th scope="row">Promotions</th>
+            <td>-{{ formatTnd(bill.discountMillimes) }}</td>
+          </tr>
+        }
+        <tr>
+          <th scope="row">Total before tax</th>
+          <td>{{ formatTnd(bill.subtotalMillimes) }}</td>
+        </tr>
+        <tr>
+          <th scope="row">VAT ({{ bill.taxPercent }}%)</th>
+          <td>{{ formatTnd(bill.taxMillimes) }}</td>
+        </tr>
+        <tr class="total">
+          <th scope="row">Total, tax included</th>
+          <td>{{ formatTnd(bill.totalMillimes) }}</td>
+        </tr>
+        @for (paid of bill.payments; track paid.id) {
+          <tr>
+            <th scope="row">
+              {{ methodLabels[paid.method] }} payment, {{ formatDateTime(paid.paidAt) }}
+            </th>
+            <td>-{{ formatTnd(paid.amountMillimes) }}</td>
+          </tr>
+        }
+        <tr class="total">
+          <th scope="row">Left to pay ({{ paymentStatuses[bill.status].label.toLowerCase() }})</th>
+          <td>{{ formatTnd(bill.remainingMillimes) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+} @else {
+  <app-loading label="Loading the invoice..." />
+}

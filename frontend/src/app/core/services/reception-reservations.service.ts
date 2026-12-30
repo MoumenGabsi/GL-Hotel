@@ -2,6 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { AvailableRoom, StaySearch } from '../models/availability.model';
+import {
+  Invoice,
+  PaymentMethod,
+  ReceptionReservation,
+  ReceptionSummary,
+} from '../models/reception.model';
 import { Quote, Reservation, Stay } from '../models/reservation.model';
 
 export type DeskSource = 'on_site' | 'phone';
@@ -36,6 +42,48 @@ export class ReceptionReservationsService {
         params: query ? { query } : {},
       })
       .pipe(map((res) => res.clients));
+  }
+
+  /** By part of the number, or of the customer's name, phone or e-mail. */
+  search(query: string): Observable<ReceptionSummary[]> {
+    return this.http
+      .get<{ reservations: ReceptionSummary[] }>('/api/reception/reservations', {
+        params: { query },
+      })
+      .pipe(map((res) => res.reservations));
+  }
+
+  get(id: number): Observable<ReceptionReservation> {
+    return this.http
+      .get<{ reservation: ReceptionReservation }>(`/api/reception/reservations/${id}`)
+      .pipe(map((res) => res.reservation));
+  }
+
+  /** Null until it is issued. */
+  invoice(id: number): Observable<Invoice | null> {
+    return this.http
+      .get<{ invoice: Invoice | null }>(`/api/reception/reservations/${id}/invoice`)
+      .pipe(map((res) => res.invoice));
+  }
+
+  issueInvoice(id: number): Observable<Invoice> {
+    return this.http
+      .post<{ invoice: Invoice }>(`/api/reception/reservations/${id}/invoice`, {})
+      .pipe(map((res) => res.invoice));
+  }
+
+  /** Refused if the rest to pay is no longer the one on screen. */
+  pay(
+    id: number,
+    payment: {
+      method: PaymentMethod;
+      amountMillimes: number;
+      expectedRemainingMillimes: number;
+    },
+  ): Observable<Invoice> {
+    return this.http
+      .post<{ invoice: Invoice }>(`/api/reception/reservations/${id}/payments`, payment)
+      .pipe(map((res) => res.invoice));
   }
 
   quote(stay: Stay): Observable<Quote> {

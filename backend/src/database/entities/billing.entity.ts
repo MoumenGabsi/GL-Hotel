@@ -17,6 +17,7 @@ import { User } from './user.entity.js';
 
 /** Unpaid, partial or paid is worked out from the payments, never stored. */
 @Entity('invoices')
+@Check('invoices_tax_rate_valid', 'tax_basis_points BETWEEN 0 AND 10000')
 @Check(
   'invoices_total_consistent',
   'subtotal_millimes > 0 AND tax_millimes >= 0 AND total_millimes = subtotal_millimes + tax_millimes',
@@ -32,13 +33,19 @@ export class Invoice {
   @Column({ type: 'integer' })
   reservationId: number;
 
-  @OneToOne(() => Reservation, { onDelete: 'RESTRICT' })
+  @OneToOne(() => Reservation, (reservation) => reservation.invoice, {
+    onDelete: 'RESTRICT',
+  })
   @JoinColumn()
   reservation: Relation<Reservation>;
 
   /** After promotions, before tax. */
   @Column({ type: 'integer' })
   subtotalMillimes: number;
+
+  /** The rate when it was issued: 7 % is 700. */
+  @Column({ type: 'integer', default: 0 })
+  taxBasisPoints: number;
 
   @Column({ type: 'integer' })
   taxMillimes: number;

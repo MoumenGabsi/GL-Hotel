@@ -197,6 +197,15 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'reception/reservations',
+    title: 'Hotel Del Luna | Reservations',
+    canActivate: [receptionGuard],
+    loadComponent: () =>
+      import('./features/reception/reservations/reception-list.component').then(
+        (m) => m.ReceptionListComponent,
+      ),
+  },
+  {
     path: 'reception/reservations/new',
     title: 'Hotel Del Luna | Desk reservation',
     canActivate: [receptionGuard],
@@ -204,6 +213,22 @@ export const routes: Routes = [
       import('./features/reception/desk-booking/desk-booking.component').then(
         (m) => m.DeskBookingComponent,
       ),
+  },
+  {
+    path: 'reception/reservations/:id',
+    title: 'Hotel Del Luna | Reservation',
+    canActivate: [receptionGuard],
+    loadComponent: () =>
+      import('./features/reception/reservation/reception-reservation.component').then(
+        (m) => m.ReceptionReservationComponent,
+      ),
+  },
+  {
+    path: 'reception/reservations/:id/invoice',
+    title: 'Hotel Del Luna | Invoice',
+    canActivate: [receptionGuard],
+    loadComponent: () =>
+      import('./features/reception/invoice/invoice.component').then((m) => m.InvoiceComponent),
   },
   { path: '**', redirectTo: '' },
 ];

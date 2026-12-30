@@ -1,0 +1,47 @@
+app-panel + app-panel {
+  margin-top: 1.25rem;
+}
+
+.search,
+.payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+
+  app-field {
+    flex: 1 1 14rem;
+  }
+
+  button {
+    // Level with the input, below the height of its label.
+    margin-top: 1.6875rem;
+  }
+}
+
+.payment {
+  margin: 1.5rem 0 0;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3rem;
+  margin: 0;
+
+  dt {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  dd {
+    margin: 0.125rem 0 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+}
+
+.payments {
+  margin-top: 1.5rem;
+}

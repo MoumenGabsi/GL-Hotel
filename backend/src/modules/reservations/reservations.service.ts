@@ -13,6 +13,7 @@ import {
 } from '../../common/database-error.js';
 import { hotelToday } from '../../common/hotel-date.js';
 import {
+  Invoice,
   Reservation,
   ReservationNight,
   ReservationSource,
@@ -134,7 +135,7 @@ export class ReservationsService {
   async findHistory(userId: number) {
     const reservations = await this.dataSource.manager.find(Reservation, {
       where: { userId },
-      relations: { nights: true, room: { type: true } },
+      relations: { nights: true, invoice: true, room: { type: true } },
       order: { checkIn: 'DESC', id: 'DESC' },
       // Past stays keep their room, even deleted.
       withDeleted: true,
@@ -157,7 +158,7 @@ export class ReservationsService {
   async findOptions(userId: number, id: number, search: SearchDto) {
     const reservation = await this.dataSource.manager.findOne(Reservation, {
       where: { id, userId },
-      relations: { nights: true },
+      relations: { nights: true, invoice: true },
     });
     if (!reservation) throw reservationNotFound();
     this.checkChangeable(reservation);
@@ -225,6 +226,11 @@ export class ReservationsService {
     if (reservation.status !== ReservationStatus.Confirmed) {
       throw new ConflictException('This stay has already started.');
     }
+    if (reservation.invoice) {
+      throw new ConflictException(
+        'This reservation is already invoiced. Contact the reception to change it.',
+      );
+    }
     if (!canChange(reservation, this.deadlineHours)) {
       throw new ConflictException(
         `A reservation can only be changed or cancelled up to ${this.deadlineHours} hours before the arrival day.`,
@@ -235,7 +241,7 @@ export class ReservationsService {
   private async findView(db: EntityManager, id: number, userId?: number) {
     const reservation = await db.findOne(Reservation, {
       where: { id, ...(userId !== undefined && { userId }) },
-      relations: { nights: true, room: { type: true } },
+      relations: { nights: true, invoice: true, room: { type: true } },
       // The room may have been deleted since.
       withDeleted: true,
     });
@@ -300,6 +306,8 @@ async function lockOwn(
     lock: { mode: 'pessimistic_write' },
   });
   if (!reservation) throw reservationNotFound();
+  // Issuing an invoice takes the same lock. Not joined: only one table can be locked here.
+  reservation.invoice = await db.findOneBy(Invoice, { reservationId: id });
   return reservation;
 }
 
