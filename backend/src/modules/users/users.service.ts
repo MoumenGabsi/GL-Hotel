@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, QueryFailedError, Repository } from 'typeorm';
+import { Brackets, In, QueryFailedError, Repository } from 'typeorm';
 import { User, UserRole } from '../../database/entities/index.js';
 
 const UNIQUE_VIOLATION = '23505';
@@ -114,6 +114,32 @@ export class UsersService {
     return this.users.findOneBy({ email, isActive: true });
   }
 
+  /** Active client accounts matching a name, email or phone, for desk booking. */
+  searchClients(query: string, limit: number): Promise<User[]> {
+    const qb = this.users
+      .createQueryBuilder('user')
+      .where('user.role = :role', { role: UserRole.Client })
+      .andWhere('user.isActive = :active', { active: true })
+      .orderBy('user.name', 'ASC')
+      .take(limit);
+    const term = query.trim();
+    if (term) {
+      const like = `%${term.replace(/[%_\\]/g, '\\$&')}%`;
+      qb.andWhere(
+        new Brackets((q) => {
+          q.where('user.name ILIKE :like', { like })
+            .orWhere('CAST(user.email AS text) ILIKE :like', { like })
+            .orWhere('user.phone ILIKE :like', { like });
+        }),
+      );
+    }
+    return qb.getMany();
+  }
+
+  findActiveClientById(id: number): Promise<User | null> {
+    return this.users.findOneBy({ id, role: UserRole.Client, isActive: true });
+  }
+
   /** What the API returns: never the password hash. */
   toSafeUser(user: User) {
     return {
@@ -125,6 +151,16 @@ export class UsersService {
       isActive: user.isActive,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
+    };
+  }
+
+  /** Minimal client identity exposed to reception staff for desk booking. */
+  toClientSummary(user: User) {
+    return {
+      id: user.id,
+      nom: user.name,
+      email: user.email,
+      telephone: user.phone,
     };
   }
 }

@@ -1,4 +1,5 @@
 <app-page-header heading="Room status" summary="The state of each room right now">
+  <a appButton routerLink="/reception/reservations/new">New desk reservation</a>
   <button appButton type="button" [disabled]="refreshing()" (click)="refresh()">
     {{ refreshing() ? 'Refreshing...' : 'Refresh' }}
   </button>

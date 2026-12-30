@@ -641,6 +641,95 @@ describe('Reservations (e2e)', () => {
     });
   });
 
+  describe('at the desk', () => {
+    const URL = '/api/reception/reservations';
+    const desk = (body: object, cookie = receptionist) =>
+      http().post(URL).send(body).set('Cookie', cookie);
+    const clients = (query: object, cookie = receptionist) =>
+      http().get('/api/reception/clients').query(query).set('Cookie', cookie);
+    const guest = { guestName: ' Walk-in ', guestPhone: '+216 20 000 009' };
+    const body = (month: string, others: object) => ({
+      ...stay(`2043-${month}-01`, `2043-${month}-03`),
+      expectedTotalMillimes: 180_000,
+      source: 'on_site',
+      ...others,
+    });
+
+    it('is for the staff only', async () => {
+      for (const [cookie, status] of [
+        ['', 401],
+        [client, 403],
+      ] as const) {
+        await desk(body('01', guest), cookie).expect(status);
+        await clients({}, cookie).expect(status);
+        await http()
+          .get(`${URL}/quote`)
+          .query(stay('2043-01-01', '2043-01-03'))
+          .set('Cookie', cookie)
+          .expect(status);
+      }
+    });
+
+    it('books for a guest, and keeps the source and who booked', async () => {
+      const res = await desk(body('02', { ...guest, source: 'phone' })).expect(
+        201,
+      );
+      const { id: createdById } = await db.manager.findOneByOrFail(User, {
+        email: 'reception@g-hotel.test',
+      });
+      const { id } = res.body.reservation as View;
+      expect(
+        await db.manager.findOneByOrFail(Reservation, { id }),
+      ).toMatchObject({
+        userId: null,
+        guestName: 'Walk-in',
+        guestPhone: '+216 20 000 009',
+        source: ReservationSource.Phone,
+        createdById,
+        totalMillimes: 180_000,
+      });
+      // Same rules as online.
+      await desk(body('02', guest)).expect(409);
+      await desk(body('03', { ...guest, expectedTotalMillimes: 1 })).expect(
+        409,
+      );
+    });
+
+    it('books for a client found by name, e-mail or phone, who then sees it', async () => {
+      for (const query of ['client t', 'CLIENT@g', '20 000 001']) {
+        const res = await clients({ query }).expect(200);
+        expect(res.body.clients).toEqual([
+          {
+            id: expect.any(Number) as number,
+            nom: 'Client Test',
+            email: 'client@g-hotel.test',
+            telephone: '+216 20 000 001',
+          },
+        ]);
+      }
+      expect((await clients({ query: '%' })).body.clients).toEqual([]);
+      const [{ id: userId }] = (await clients({ query: 'client t' })).body
+        .clients as { id: number }[];
+      const res = await desk(body('04', { userId }), admin).expect(201);
+      const { id } = res.body.reservation as View;
+      await http()
+        .get(`/api/reservations/${id}`)
+        .set('Cookie', client)
+        .expect(200);
+    });
+
+    it('refuses an incomplete or mixed customer, and accounts of the staff', async () => {
+      const staff = await db.manager.findOneByOrFail(User, {
+        email: 'reception@g-hotel.test',
+      });
+      await desk(body('05', {})).expect(400);
+      await desk(body('05', { guestName: 'Only a name' })).expect(400);
+      await desk(body('05', { ...guest, source: 'online' })).expect(400);
+      await desk(body('05', { ...guest, userId: 1 })).expect(400);
+      await desk(body('05', { userId: staff.id })).expect(404);
+    });
+  });
+
   it('can also book for a guest without an account (GH-17)', async () => {
     const { id } = await app.get(ReservationsService).book({
       ...stay('2040-09-01', '2040-09-03'),

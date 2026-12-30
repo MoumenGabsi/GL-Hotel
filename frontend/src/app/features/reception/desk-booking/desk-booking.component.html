@@ -1,0 +1,218 @@
+<app-page-header
+  heading="Desk reservation"
+  summary="Book a room for a guest, on site or by phone. The same availability and price rules as online apply."
+/>
+
+@if (errorMessage()) {
+  <app-notice>{{ errorMessage() }}</app-notice>
+}
+@if (success()) {
+  <app-notice tone="success">
+    Reservation {{ success()!.number }} confirmed ({{
+      success()!.source === 'phone' ? 'phone' : 'on site'
+    }}).
+  </app-notice>
+}
+
+<app-panel heading="1. Source and customer">
+  <div class="source-row" role="radiogroup" aria-label="Booking source">
+    <label class="radio"
+      ><input
+        type="radio"
+        name="source"
+        [checked]="source() === 'on_site'"
+        (change)="source.set('on_site')"
+      />
+      On site</label
+    >
+    <label class="radio"
+      ><input
+        type="radio"
+        name="source"
+        [checked]="source() === 'phone'"
+        (change)="source.set('phone')"
+      />
+      By phone</label
+    >
+  </div>
+
+  <div class="source-row" role="radiogroup" aria-label="Customer type">
+    <label class="radio"
+      ><input
+        type="radio"
+        name="customerKind"
+        [checked]="customerKind() === 'existing'"
+        (change)="pickKind('existing')"
+      />
+      Existing client</label
+    >
+    <label class="radio"
+      ><input
+        type="radio"
+        name="customerKind"
+        [checked]="customerKind() === 'guest'"
+        (change)="pickKind('guest')"
+      />
+      Guest (name + phone)</label
+    >
+  </div>
+
+  @if (customerKind() === 'existing') {
+    <div class="search-row">
+      <app-field label="Find a client" controlId="client-query" hint="Name, email or phone">
+        <input
+          id="client-query"
+          type="text"
+          [formControl]="clientQuery"
+          (keyup.enter)="searchClients()"
+        />
+      </app-field>
+      <button appButton type="button" (click)="searchClients()">
+        {{ searchingClients() ? 'Searching...' : 'Search' }}
+      </button>
+    </div>
+    @if (clients().length) {
+      <ul class="clients" aria-label="Matching clients">
+        @for (c of clients(); track c.id) {
+          <li>
+            <button
+              type="button"
+              class="client"
+              [class.selected]="selectedClient()?.id === c.id"
+              (click)="selectClient(c)"
+            >
+              <span class="name">{{ c.nom }}</span>
+              <span class="muted">{{ c.email }}{{ c.telephone ? ' · ' + c.telephone : '' }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else if (clientsSearched()) {
+      <p class="muted" role="status">No client account matches this search.</p>
+    }
+    @if (selectedClient(); as c) {
+      <p class="selected-hint">
+        Selected: <strong>{{ c.nom }}</strong> ({{ c.email }})
+      </p>
+    }
+  } @else {
+    <form [formGroup]="guestForm" class="guest-form" novalidate>
+      <app-field
+        label="Guest name"
+        controlId="guest-name"
+        [error]="fieldError(guestForm.controls.guestName, 'Name is required (2-120 characters).')"
+      >
+        <input id="guest-name" type="text" formControlName="guestName" />
+      </app-field>
+      <app-field
+        label="Guest phone"
+        controlId="guest-phone"
+        [error]="fieldError(guestForm.controls.guestPhone, 'Enter a valid phone number.')"
+      >
+        <input id="guest-phone" type="tel" formControlName="guestPhone" />
+      </app-field>
+    </form>
+  }
+</app-panel>
+
+<app-panel heading="2. Stay">
+  <form [formGroup]="stayForm" class="stay-form" novalidate>
+    <app-field
+      label="Arrival"
+      controlId="check-in"
+      [error]="fieldError(stayForm.controls.checkIn, arrivalErrors)"
+    >
+      <input id="check-in" type="date" formControlName="checkIn" [min]="today" />
+    </app-field>
+    <app-field label="Departure" controlId="check-out" [error]="departureError()">
+      <input id="check-out" type="date" formControlName="checkOut" [min]="earliestDeparture()" />
+    </app-field>
+    <app-field
+      label="Guests"
+      controlId="guests"
+      [error]="fieldError(stayForm.controls.guests, 'Enter a whole number from 1 to 100.')"
+    >
+      <input id="guests" type="number" formControlName="guests" min="1" max="100" step="1" />
+    </app-field>
+    <button appButton variant="primary" type="button" (click)="searchRooms()">
+      Search available rooms
+    </button>
+  </form>
+</app-panel>
+
+@if (searchingRooms()) {
+  <app-loading label="Searching rooms..." />
+} @else if (rooms(); as list) {
+  <app-panel heading="3. Available rooms">
+    @if (list.length) {
+      <ul class="rooms">
+        @for (room of list; track room.id) {
+          <li>
+            <div class="about">
+              <p class="room-name">{{ room.type.name }}, room {{ room.number }}</p>
+              <p class="muted">
+                Up to {{ room.capacity }} guests · {{ perNight(room) }} per night on average
+              </p>
+            </div>
+            <div class="pick">
+              <app-price [usual]="room.stay.usualTotalMillimes" [offer]="offer(room)" />
+              <button
+                appButton
+                type="button"
+                [small]="true"
+                [variant]="selectedRoom()?.id === room.id ? 'primary' : 'secondary'"
+                (click)="selectRoom(room)"
+              >
+                {{ selectedRoom()?.id === room.id ? 'Selected' : 'Select' }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <app-empty-state
+        role="status"
+        heading="No room is available for this stay."
+        message="Try other dates or fewer guests."
+      />
+    }
+  </app-panel>
+}
+
+@if (selectedRoom(); as room) {
+  <app-panel heading="4. Quote and confirmation">
+    @if (quoting()) {
+      <app-loading label="Calculating the price..." />
+    } @else if (quote(); as q) {
+      <div class="quote">
+        <p>
+          <strong>{{ q.room.type.name }}</strong
+          >, room {{ q.room.number }}
+        </p>
+        <p class="muted">
+          {{ formatDate(q.checkIn) }} to {{ formatDate(q.checkOut) }} · {{ q.guests }}
+          {{ q.guests === 1 ? 'guest' : 'guests' }}
+        </p>
+        <p class="total">
+          Total: <strong>{{ formatTnd(q.totalMillimes) }}</strong>
+        </p>
+        @if (q.totalMillimes < q.usualTotalMillimes) {
+          <p class="muted">Usual total: {{ formatTnd(q.usualTotalMillimes) }}</p>
+        }
+      </div>
+      <div class="confirm">
+        <button
+          appButton
+          variant="primary"
+          type="button"
+          [disabled]="booking()"
+          (click)="confirm(q)"
+        >
+          {{ booking() ? 'Booking...' : 'Confirm reservation' }}
+        </button>
+      </div>
+    } @else {
+      <p class="muted">Select a room to see the price.</p>
+    }
+  </app-panel>
+}
