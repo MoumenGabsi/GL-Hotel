@@ -14,10 +14,12 @@ describe('ReceptionReservationsController', () => {
       telephone: u.phone,
     })),
   };
+  const qr = { sendConfirmation: vi.fn() };
   const controller = new ReceptionReservationsController(
     reservations as any,
     users as any,
     {} as any,
+    qr as any,
   );
 
   const req = { user: { id: 99, role: UserRole.Receptionist } } as any;

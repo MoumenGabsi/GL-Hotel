@@ -34,10 +34,19 @@ export const cancellationMail = (
 export const confirmationMail = (
   { name, email }: { name: string; email: string },
   reservation: ReservationView,
+  qrCode: Buffer,
 ): Mail => ({
   to: email,
   subject: `Your reservation ${reservation.number} is confirmed`,
   text:
     `Hello ${name},\n\nYour stay at Hotel Del Luna is confirmed.\n\n` +
-    `${describeStay(reservation)}\nTotal: ${formatTnd(reservation.totalMillimes)}`,
+    `${describeStay(reservation)}\nTotal: ${formatTnd(reservation.totalMillimes)}\n\n` +
+    'Show the attached QR code when you arrive. It is also on the page of your reservation.',
+  attachments: [
+    {
+      filename: `${reservation.number}.png`,
+      contentType: 'image/png',
+      content: qrCode,
+    },
+  ],
 });

@@ -197,6 +197,21 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'reception/today',
+    title: 'Hotel Del Luna | Today',
+    canActivate: [receptionGuard],
+    loadComponent: () =>
+      import('./features/reception/today/today.component').then((m) => m.TodayComponent),
+  },
+  {
+    // In the QR codes already sent to clients: do not rename it.
+    path: 'reception/scan/:token',
+    title: 'Hotel Del Luna | QR code',
+    canActivate: [receptionGuard],
+    loadComponent: () =>
+      import('./features/reception/scan/scan.component').then((m) => m.ScanComponent),
+  },
+  {
     path: 'reception/reservations',
     title: 'Hotel Del Luna | Reservations',
     canActivate: [receptionGuard],

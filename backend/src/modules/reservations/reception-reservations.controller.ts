@@ -20,6 +20,7 @@ import {
   ReservationSearchDto,
 } from './dto/desk-reservation.dto.js';
 import { StayDto } from './dto/reservation.dto.js';
+import { CheckInQrService } from './check-in-qr.service.js';
 import { ReceptionService } from './reception.service.js';
 import { ReservationsService } from './reservations.service.js';
 
@@ -31,6 +32,7 @@ export class ReceptionReservationsController {
     private readonly reservations: ReservationsService,
     private readonly users: UsersService,
     private readonly reception: ReceptionService,
+    private readonly qr: CheckInQrService,
   ) {}
 
   /** Find an existing client account by name, email or phone. */
@@ -61,7 +63,7 @@ export class ReceptionReservationsController {
     @Req() { user }: AuthenticatedRequest,
     @Body() dto: DeskReservationDto,
   ) {
-    const customer = await this.resolveCustomer(dto);
+    const { client, customer } = await this.resolveCustomer(dto);
     const reservation = await this.reservations.book({
       roomId: dto.roomId,
       checkIn: dto.checkIn,
@@ -72,6 +74,8 @@ export class ReceptionReservationsController {
       createdById: user.id,
       customer,
     });
+    // Guests without an account have no e-mail address.
+    if (client) await this.qr.sendConfirmation(client, reservation);
     return { reservation };
   }
 
@@ -84,11 +88,13 @@ export class ReceptionReservationsController {
       }
       const client = await this.users.findActiveClientById(dto.userId);
       if (!client) throw new NotFoundException('Client account not found.');
-      return { userId: client.id };
+      return { client, customer: { userId: client.id } };
     }
     return {
-      guestName: dto.guestName!.trim(),
-      guestPhone: dto.guestPhone!.trim(),
+      customer: {
+        guestName: dto.guestName!.trim(),
+        guestPhone: dto.guestPhone!.trim(),
+      },
     };
   }
 }

@@ -14,7 +14,7 @@ import {
 import { STATUS_LABELS } from '../../../core/models/reservation.model';
 import { ReceptionReservationsService } from '../../../core/services/reception-reservations.service';
 import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
-import { formatDateTime } from '../../../shared/hotel-date';
+import { formatDate, formatDateTime, hotelToday } from '../../../shared/hotel-date';
 import { TND_ERROR, formatTnd, tndValidators, toMillimes } from '../../../shared/money';
 import { serverMessage } from '../../../shared/server-message';
 import {
@@ -29,6 +29,25 @@ import {
   fieldError,
 } from '../../../shared/ui';
 import { StaySummaryComponent } from '../../reservations/stay-summary.component';
+
+const QUESTIONS = {
+  invoice: {
+    heading: 'Create the invoice?',
+    message:
+      'Its amounts are final, and the client can no longer change or cancel this stay online.',
+    label: 'Create invoice',
+  },
+  checkIn: {
+    heading: 'Check this guest in?',
+    message: 'The room becomes occupied.',
+    label: 'Check in',
+  },
+  checkOut: {
+    heading: 'Check this guest out?',
+    message: 'The stay ends and the room waits to be cleaned.',
+    label: 'Check out',
+  },
+};
 
 /** One reservation for the staff: the customer, the stay, its invoice and its payments. */
 @Component({
@@ -69,8 +88,11 @@ export class ReceptionReservationComponent {
   protected readonly errorMessage = signal('');
   protected readonly successMessage = signal('');
   protected readonly saving = signal(false);
-  /** Whether the receptionist is being asked to confirm the invoice. */
-  protected readonly issuing = signal(false);
+  /** What the receptionist is being asked to confirm: none of it can be undone. */
+  protected readonly asking = signal<(typeof QUESTIONS)[keyof typeof QUESTIONS] | null>(null);
+  protected readonly questions = QUESTIONS;
+  protected readonly formatDate = formatDate;
+  private readonly today = hotelToday();
 
   protected readonly payment = inject(FormBuilder).group({
     method: ['' as PaymentMethod | '', Validators.required],
@@ -81,8 +103,33 @@ export class ReceptionReservationComponent {
     this.load();
   }
 
-  protected issue(): void {
-    this.save(this.api.issueInvoice(this.id), () => 'The invoice is created.');
+  protected confirm(): void {
+    switch (this.asking()) {
+      case QUESTIONS.invoice:
+        return this.save(this.api.issueInvoice(this.id), (invoice) => {
+          this.showInvoice(invoice);
+          return 'The invoice is created.';
+        });
+      case QUESTIONS.checkIn:
+        return this.save(this.api.checkIn(this.id), (reservation) => {
+          this.reservation.set(reservation);
+          return `Check-in done. Room ${reservation.room.number} is now occupied.`;
+        });
+      case QUESTIONS.checkOut:
+        return this.save(this.api.checkOut(this.id), (reservation) => {
+          this.reservation.set(reservation);
+          return `Check-out done. Room ${reservation.room.number} is waiting to be cleaned.`;
+        });
+    }
+  }
+
+  /** The server decides; this only avoids offering what it would refuse. */
+  protected canCheckIn({ checkIn, checkOut }: ReceptionReservation): boolean {
+    return checkIn <= this.today && this.today <= checkOut;
+  }
+
+  protected isEarly({ checkIn }: ReceptionReservation): boolean {
+    return this.today < checkIn;
   }
 
   protected pay(): void {
@@ -97,20 +144,23 @@ export class ReceptionReservationComponent {
         amountMillimes,
         expectedRemainingMillimes: invoice.remainingMillimes,
       }),
-      () => `Payment of ${formatTnd(amountMillimes)} recorded.`,
+      (paid) => {
+        this.showInvoice(paid);
+        return `Payment of ${formatTnd(amountMillimes)} recorded.`;
+      },
     );
   }
 
-  private save(request: Observable<Invoice>, message: () => string): void {
+  /** `show` puts the answer on the page and says what was done. */
+  private save<T>(request: Observable<T>, show: (answer: T) => string): void {
     if (this.saving()) return;
     this.saving.set(true);
     this.errorMessage.set('');
     this.successMessage.set('');
     request.subscribe({
-      next: (invoice) => {
+      next: (answer) => {
         this.done();
-        this.showInvoice(invoice);
-        this.successMessage.set(message());
+        this.successMessage.set(show(answer));
       },
       error: (error: HttpErrorResponse) => {
         this.done();
@@ -123,7 +173,7 @@ export class ReceptionReservationComponent {
 
   private done(): void {
     this.saving.set(false);
-    this.issuing.set(false);
+    this.asking.set(null);
   }
 
   private load(): void {

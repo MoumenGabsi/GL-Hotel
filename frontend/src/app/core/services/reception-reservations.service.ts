@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { AvailableRoom, StaySearch } from '../models/availability.model';
 import {
+  DayStay,
   Invoice,
   PaymentMethod,
   ReceptionReservation,
@@ -56,6 +57,35 @@ export class ReceptionReservationsService {
   get(id: number): Observable<ReceptionReservation> {
     return this.http
       .get<{ reservation: ReceptionReservation }>(`/api/reception/reservations/${id}`)
+      .pipe(map((res) => res.reservation));
+  }
+
+  today(): Observable<{ date: string; arrivals: DayStay[]; departures: DayStay[] }> {
+    return this.http.get<{ date: string; arrivals: DayStay[]; departures: DayStay[] }>(
+      '/api/reception/today',
+    );
+  }
+
+  /** The id of the reservation a QR code belongs to. */
+  scan(token: string): Observable<number> {
+    return this.http
+      .get<{ reservationId: number }>(`/api/reception/scan/${encodeURIComponent(token)}`)
+      .pipe(map((res) => res.reservationId));
+  }
+
+  checkIn(id: number): Observable<ReceptionReservation> {
+    return this.http
+      .post<{ reservation: ReceptionReservation }>(`/api/reception/reservations/${id}/check-in`, {})
+      .pipe(map((res) => res.reservation));
+  }
+
+  /** Refused until the invoice is paid. */
+  checkOut(id: number): Observable<ReceptionReservation> {
+    return this.http
+      .post<{ reservation: ReceptionReservation }>(
+        `/api/reception/reservations/${id}/check-out`,
+        {},
+      )
       .pipe(map((res) => res.reservation));
   }
 
