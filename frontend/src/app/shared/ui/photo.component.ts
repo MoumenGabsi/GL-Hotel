@@ -17,7 +17,7 @@ import { Component, input } from '@angular/core';
       aspect-ratio: 3 / 2;
       overflow: hidden;
       border-radius: var(--radius);
-      background: var(--moonlight);
+      background: var(--photo-fallback, var(--page));
     }
     img {
       width: 100%;
@@ -26,7 +26,10 @@ import { Component, input } from '@angular/core';
     }
     span {
       place-self: center;
-      color: #525d7a;
+      padding: 0.125rem 0.5rem;
+      border-radius: var(--radius);
+      background: var(--page);
+      color: var(--text-muted);
       font-size: 0.8125rem;
     }
   `,

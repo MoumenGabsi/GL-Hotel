@@ -59,3 +59,21 @@ a {
     transition: none !important;
   }
 }
+
+// The photo behind a page header runs under the panel that follows it.
+app-page-header:has(+ app-panel, + app-table, + form, + .layout, + .panels, + article) {
+  --hall-reach: -7.5rem;
+  --hall-gap: 2.25rem;
+}
+
+// One frame is enough.
+app-panel,
+dialog {
+  app-table,
+  app-empty-state {
+    --frame-border: 0;
+    --frame-outline: none;
+    --frame: none;
+    --frame-shadow: none;
+  }
+}

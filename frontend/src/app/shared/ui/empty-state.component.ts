@@ -21,8 +21,11 @@ import { MoonComponent } from './moon.component';
       justify-items: center;
       gap: 0.75rem;
       padding: 4rem 1.5rem;
+      border: var(--frame-border);
       border-radius: var(--radius-panel);
-      background: var(--surface);
+      outline: var(--frame-outline);
+      background: var(--frame);
+      box-shadow: var(--frame-shadow);
       text-align: center;
     }
     app-moon {

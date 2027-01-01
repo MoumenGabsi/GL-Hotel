@@ -1,7 +1,10 @@
 article {
   padding: clamp(1.25rem, 4vw, 3rem);
+  border: var(--frame-border);
   border-radius: var(--radius-panel);
-  background: var(--surface);
+  outline: var(--frame-outline);
+  background: var(--frame);
+  box-shadow: var(--frame-shadow);
   overflow-x: auto;
 }
 
@@ -77,6 +80,10 @@ tr {
 
   article {
     padding: 0;
+    border: 0;
     border-radius: 0;
+    outline: 0;
+    background: none;
+    box-shadow: none;
   }
 }

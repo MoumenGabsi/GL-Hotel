@@ -19,7 +19,8 @@ app-notice + app-notice {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--control-line);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--field-fill);
+  box-shadow: var(--field-shadow);
   color: var(--text);
   font: inherit;
 

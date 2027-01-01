@@ -6,6 +6,7 @@ import { IconComponent } from './icon.component';
 @Component({
   selector: 'app-page-header',
   imports: [RouterLink, IconComponent],
+  host: { class: 'tone-hall' },
   template: `
     <div>
       @if (backLink()) {
@@ -20,18 +21,37 @@ import { IconComponent } from './icon.component';
   `,
   styles: `
     :host {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 1rem;
-      margin-bottom: 1.75rem;
+      position: relative;
+      display: grid;
+      justify-items: center;
+      gap: 1.25rem;
+      margin-bottom: var(--hall-gap, 4rem);
+      padding: 1.5rem 0 1rem;
+      text-align: center;
+    }
+    /* The lobby, as wide as the window, from the top of the page. */
+    :host::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: -2.5rem auto var(--hall-reach, -2.5rem) 50%;
+      width: 100vw;
+      margin-left: -50vw;
+      background:
+        radial-gradient(ellipse 38rem 11rem at 50% 45%, rgb(42 22 5 / 0.75), transparent),
+        linear-gradient(rgb(58 32 10 / 0.35), rgb(58 32 10 / 0.35)),
+        url('/images/login-background.jpg') center 22% / cover;
+      mask-image: linear-gradient(#000 calc(100% - 5rem), transparent);
+    }
+    h1 {
+      font-size: clamp(2.125rem, 1.5rem + 2vw, 3.25rem);
+      overflow-wrap: anywhere;
     }
     .back {
       display: inline-flex;
       align-items: center;
       gap: 0.25rem;
-      margin: 0 0 0.75rem -0.25rem;
+      margin-bottom: 0.75rem;
       text-decoration: none;
     }
     .back:hover {
@@ -40,10 +60,12 @@ import { IconComponent } from './icon.component';
     p {
       margin-top: 0.375rem;
       color: var(--text-muted);
+      font-size: var(--text-lg);
     }
     .actions {
       display: flex;
       flex-wrap: wrap;
+      justify-content: center;
       gap: 0.75rem;
     }
     .actions:empty {

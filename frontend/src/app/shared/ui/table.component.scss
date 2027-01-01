@@ -1,8 +1,11 @@
 app-table {
   display: block;
   overflow-x: auto;
+  border: var(--frame-border);
   border-radius: var(--radius-panel);
-  background: var(--surface);
+  outline: var(--frame-outline);
+  background: var(--frame);
+  box-shadow: var(--frame-shadow);
 
   table {
     width: 100%;
@@ -25,10 +28,14 @@ app-table {
   }
 
   th {
-    color: var(--text-muted);
+    color: var(--link);
     font-size: var(--text-sm);
-    font-weight: 400;
+    font-weight: 700;
     white-space: nowrap;
+  }
+
+  thead {
+    border-bottom: 2px solid var(--brass);
   }
 
   tbody tr {

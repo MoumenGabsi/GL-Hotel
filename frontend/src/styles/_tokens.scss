@@ -1,25 +1,25 @@
 // Colours, type and spacing of the whole app. Components only read these variables,
-// so they work on the light pages and, inside `.tone-night`, on midnight backgrounds.
+// so they work on the light pages, on midnight backgrounds inside `.tone-night` (login, top bar),
+// and over the photo of the lobby inside `.tone-hall` (page headers).
 
 :root {
   // Hotel Del Luna: midnight and brass from the logo, red and green marble from the lobby.
   --night: #101b3b;
   --night-raised: #1a2850;
   --brass: #b8955a;
-  --moonlight: #e8ecf3;
 
-  --page: var(--moonlight);
-  --surface: #fff;
-  --surface-hover: #f3f6fa;
-  --text: #16203d;
-  --text-muted: #525d7a;
-  --line: #cdd5e2;
-  --control-line: #7f8aa5;
-  --link: #6f5322;
+  --page: #eadfc6;
+  --surface: #fbf6ea;
+  --surface-hover: #f3e8cf;
+  --text: #1b2340;
+  --text-muted: #655638;
+  --line: #dccba3;
+  --control-line: #8b6b35;
+  --link: #76541a;
   --focus: #2f55b8;
-  --action: var(--night);
-  --action-hover: #22346a;
-  --on-action: #fff;
+  --action: #8f6b2e;
+  --action-hover: #76541a;
+  --on-action: #1b1a2c;
   --danger: #9c2f24;
   --danger-soft: #f8e6e3;
   --success: #1f5c46;
@@ -33,8 +33,26 @@
   --text-2xl: 2.125rem;
   --text-3xl: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);
 
-  --radius: 6px;
-  --radius-panel: 10px;
+  // Gilded mouldings around panels, tables and cards.
+  --frame-border: 9px solid transparent;
+  --frame-outline: 1px solid #80602b;
+  --frame:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(135deg, #a67d3a, #f1d9a2 22%, #b88d47 48%, #edd298 72%, #9a7233) border-box;
+  --frame-shadow:
+    inset 0 0 0 1px #94702f, inset 4px 4px 9px rgb(107 72 28 / 0.4), 0 3px 4px rgb(74 48 15 / 0.4),
+    0 30px 38px -12px rgb(74 48 15 / 0.7), 0 0 46px rgb(217 168 74 / 0.5);
+
+  --action-fill: linear-gradient(#e6c789, #bd9450);
+  --action-fill-hover: linear-gradient(#f0d59d, #cba260);
+  --action-shadow: inset 0 1px 0 #fff1cf, inset 0 -2px 0 #8f6b2e, 0 7px 12px rgb(74 48 15 / 0.5);
+  --button-fill: #fffdf6;
+  --button-shadow: 0 3px 6px rgb(74 48 15 / 0.3);
+  --field-fill: #fffdf6;
+  --field-shadow: inset 0 3px 5px rgb(107 72 28 / 0.2);
+
+  --radius: 4px;
+  --radius-panel: 3px;
   --page-width: 1120px;
   --page-gutter: clamp(1rem, 4vw, 2.5rem);
 }
@@ -57,7 +75,47 @@
   --success: #a9dcc1;
   --success-soft: #173c3f;
 
+  // Flat: the login keeps its own look.
+  --action-fill: var(--action);
+  --action-fill-hover: var(--action-hover);
+  --action-shadow: none;
+  --button-fill: transparent;
+  --button-shadow: none;
+  --field-fill: var(--surface);
+  --field-shadow: none;
+  --radius: 6px;
+  --radius-panel: 10px;
+
   background: var(--page);
   color: var(--text);
   color-scheme: dark;
+}
+
+.tone-hall {
+  --page: #3a2008;
+  --surface: #3a2008;
+  --surface-hover: #54330f;
+  --text: #fff;
+  --text-muted: #fbf0d8;
+  --control-line: #e2c68e;
+  --link: #fbe3b0;
+  --focus: #fff;
+  --button-fill: rgb(42 22 5 / 0.75);
+
+  color: var(--text);
+  text-shadow:
+    0 1px 3px rgb(0 0 0 / 0.7),
+    0 2px 14px rgb(0 0 0 / 0.8);
+
+  // Their text sits on a plain colour.
+  app-badge,
+  [appButton] {
+    text-shadow: none;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --frame-border: 6px solid transparent;
+  }
 }

@@ -32,14 +32,15 @@ import { ButtonComponent, NoticeComponent } from '../ui';
     dialog {
       width: min(27rem, calc(100vw - 2rem));
       padding: 1.75rem;
-      border: 0;
+      border: var(--frame-border);
       border-radius: var(--radius-panel);
-      background: var(--surface);
+      outline: var(--frame-outline);
+      background: var(--frame);
+      box-shadow: var(--frame-shadow);
       color: var(--text);
-      box-shadow: 0 1.5rem 4rem rgb(16 27 59 / 0.35);
     }
     dialog::backdrop {
-      background: rgb(16 27 59 / 0.65);
+      background: rgb(42 22 5 / 0.7);
     }
     p {
       margin-top: 0.75rem;

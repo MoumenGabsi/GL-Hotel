@@ -13,8 +13,11 @@ import { Component, input } from '@angular/core';
     :host {
       display: block;
       padding: clamp(1.25rem, 3vw, 2rem);
+      border: var(--frame-border);
       border-radius: var(--radius-panel);
-      background: var(--surface);
+      outline: var(--frame-outline);
+      background: var(--frame);
+      box-shadow: var(--frame-shadow);
     }
     h2 {
       margin-bottom: 1.25rem;

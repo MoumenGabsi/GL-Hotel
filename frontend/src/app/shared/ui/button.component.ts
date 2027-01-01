@@ -26,7 +26,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-solid';
       padding: 0.5rem 1.125rem;
       border: 1px solid var(--control-line);
       border-radius: var(--radius);
-      background: transparent;
+      background: var(--button-fill);
+      box-shadow: var(--button-shadow);
       color: var(--text);
       font: 700 1rem/1.2 var(--font-body);
       text-decoration: none;
@@ -43,12 +44,13 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-solid';
     }
     :host(.primary) {
       border-color: var(--action);
-      background: var(--action);
+      background: var(--action-fill);
+      box-shadow: var(--action-shadow);
       color: var(--on-action);
     }
     :host(.primary:hover) {
       border-color: var(--action-hover);
-      background: var(--action-hover);
+      background: var(--action-fill-hover);
     }
     :host(.danger) {
       color: var(--danger);

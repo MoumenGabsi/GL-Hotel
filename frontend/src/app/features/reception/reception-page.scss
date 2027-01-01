@@ -24,6 +24,16 @@ app-panel + app-panel {
   margin: 1.5rem 0 0;
 }
 
+.search {
+  margin-bottom: 2rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: var(--frame-border);
+  border-radius: var(--radius-panel);
+  outline: var(--frame-outline);
+  background: var(--frame);
+  box-shadow: var(--frame-shadow);
+}
+
 .facts {
   display: flex;
   flex-wrap: wrap;

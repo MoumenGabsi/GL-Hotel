@@ -1,18 +1,16 @@
-import { Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ROLE_LABELS } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
-import { ButtonComponent, MoonComponent, moonPhase, moonPhaseName } from '../../shared/ui';
-
-const RISE_MS = 1800;
+import { ButtonComponent, moonPhase, moonPhaseName } from '../../shared/ui';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, ButtonComponent, MoonComponent],
+  imports: [RouterLink, ButtonComponent],
   styleUrl: './home.component.scss',
   template: `
     @if (auth.user(); as user) {
-      <section class="hero tone-night">
+      <section class="hero tone-hall">
         <div class="inner">
           <div>
             <h1>{{ greeting }}, {{ user.nom }}</h1>
@@ -34,7 +32,6 @@ const RISE_MS = 1800;
               </div>
             }
           </div>
-          <app-moon [phase]="phase()" />
         </div>
       </section>
 
@@ -65,26 +62,8 @@ export class HomeComponent {
   protected readonly roleLabels = ROLE_LABELS;
 
   private readonly now = new Date();
-  private readonly tonight = moonPhase(this.now);
   protected readonly greeting = greetingAt(this.now.getHours());
-  protected readonly moonName = moonPhaseName(this.tonight);
-  protected readonly phase = signal(this.tonight);
-
-  constructor() {
-    const destroyRef = inject(DestroyRef);
-    afterNextRender(() => {
-      if (!window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches) return;
-      // The moon runs from new to tonight's phase, once.
-      const start = performance.now();
-      const step = (time: number) => {
-        const progress = Math.min(1, Math.max(0, (time - start) / RISE_MS));
-        this.phase.set(this.tonight * (1 - (1 - progress) ** 3));
-        if (progress < 1) frame = requestAnimationFrame(step);
-      };
-      let frame = requestAnimationFrame(step);
-      destroyRef.onDestroy(() => cancelAnimationFrame(frame));
-    });
-  }
+  protected readonly moonName = moonPhaseName(moonPhase(this.now));
 }
 
 function greetingAt(hour: number): string {

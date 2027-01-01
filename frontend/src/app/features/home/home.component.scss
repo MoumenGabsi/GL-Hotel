@@ -8,9 +8,10 @@
   display: grid;
   flex: 1;
   align-items: center;
-  // Hides the hairline that fractional zoom levels leave under the header.
-  margin-top: -1px;
-  padding: 2rem var(--page-gutter) 4rem;
+  padding: 2rem var(--page-gutter) 7rem;
+  background:
+    linear-gradient(90deg, rgb(42 22 5 / 0.85), rgb(42 22 5 / 0.35)),
+    url('/images/login-background.jpg') center 22% / cover;
 }
 
 .inner,
@@ -18,13 +19,6 @@
   width: 100%;
   max-width: var(--page-width);
   margin: 0 auto;
-}
-
-.inner {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 3rem;
 }
 
 h1 {
@@ -45,20 +39,17 @@ h1 {
   margin-top: 2rem;
 }
 
-app-moon {
-  width: min(38vw, 52vh, 26rem);
-  filter: drop-shadow(0 0 3.5rem rgb(241 230 205 / 0.22));
-}
-
 .account {
-  // The gutter is outside the page width, as in the hero.
-  box-sizing: content-box;
-  width: auto;
-  padding: 2.5rem var(--page-gutter) 3rem;
-
-  @media (min-width: 1200px) {
-    width: 100%;
-  }
+  // Overlaps the photo.
+  position: relative;
+  width: calc(100% - 2 * var(--page-gutter));
+  margin: -4rem auto 4rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: var(--frame-border);
+  border-radius: var(--radius-panel);
+  outline: var(--frame-outline);
+  background: var(--frame);
+  box-shadow: var(--frame-shadow);
 }
 
 dl {
@@ -80,16 +71,6 @@ dd {
 
 @media (max-width: 700px) {
   .hero {
-    padding-bottom: 3rem;
-  }
-
-  .inner {
-    grid-template-columns: 1fr;
-    gap: 2.5rem;
-  }
-
-  app-moon {
-    order: -1;
-    width: min(60vw, 15rem);
+    padding-bottom: 7rem;
   }
 }

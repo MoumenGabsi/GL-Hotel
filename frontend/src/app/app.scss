@@ -5,12 +5,19 @@
 }
 
 main {
+  // Keeps the photo of the page headers behind the content, and inside the page.
+  isolation: isolate;
+  overflow-x: clip;
   display: flex;
   flex: 1;
   flex-direction: column;
 }
 
 .topbar {
+  position: relative;
+  z-index: 1;
+  border-bottom: 3px solid #c9a05a;
+  box-shadow: 0 6px 16px rgb(42 22 5 / 0.5);
   display: flex;
   align-items: center;
   justify-content: space-between;
